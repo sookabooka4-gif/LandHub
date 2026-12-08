@@ -6,20 +6,20 @@ local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
 -- 🌍 ПЕРЕВОДЫ И ЛОГИКА
 -- ========================================================
 local VoteModesTranslated = {
-["Normal"] = {["Русский"]="Обычный", ["English"]="Normal", ["Українська"]="Звичайний", ["Español"]="Normal", ["Deutsch"]="Normal", ["Français"]="Normal", ["Türkçe"]="Normal"},
-["Hard"] = {["Русский"]="Сложный", ["English"]="Hard", ["Українська"]="Складний", ["Español"]="Difícil", ["Deutsch"]="Schwer", ["Français"]="Difficile", ["Türkçe"]="Zor"},
-["VeryHard"] = {["Русский"]="Очень сложный", ["English"]="Very Hard", ["Українська"]="Дуже складний", ["Español"]="Muy Difícil", ["Deutsch"]="Sehr Schwer", ["Français"]="Très Difficile", ["Türkçe"]="Çok Zor"},
-["Insane"] = {["Русский"]="Безумный", ["English"]="Insane", ["Українська"]="Божевільний", ["Español"]="Demencial", ["Deutsch"]="Verrückt", ["Français"]="Insensé", ["Türkçe"]="Deli"},
-["Nightmare"] = {["Русский"]="Кошмар", ["English"]="Nightmare", ["Українська"]="Кошмар", ["Español"]="Pesadilla", ["Deutsch"]="Alptraum", ["Français"]="Cauchemar", ["Türkçe"]="Kabus"},
-["BossRush"] = {["Русский"]="Босс Раш", ["English"]="Boss Rush", ["Українська"]="Бос Раш", ["Español"]="Boss Rush", ["Deutsch"]="Boss-Ansturm", ["Français"]="Boss Rush", ["Türkçe"]="Boss Akını"},
-["ThunderStorm"] = {["Русский"]="Гроза", ["English"]="Thunderstorm", ["Українська"]="Гроза", ["Español"]="Tormenta", ["Deutsch"]="Gewitter", ["Français"]="Orage", ["Türkçe"]="Fırtına"},
-["Zombie"] = {["Русский"]="Зомби", ["English"]="Zombie", ["Українська"]="Зомбі", ["Español"]="Zombi", ["Deutsch"]="Zombie", ["Français"]="Zombie", ["Türkçe"]="Zombie"},
-["ZombieV2"] = {["Русский"]="Зомби V2", ["English"]="Zombie V2", ["Українська"]="Зомбі V2", ["Español"]="Zombi V2", ["Deutsch"]="Zombie V2", ["Français"]="Zombie V2", ["Türkçe"]="Zombie V2"},
-["Christmas"] = {["Русский"]="Рождество", ["English"]="Christmas", ["Українська"]="Різдво", ["Español"]="Navidad", ["Deutsch"]="Weihnachten", ["Français"]="Noël", ["Türkçe"]="Noel"},
-["Hell"] = {["Русский"]="Ад", ["English"]="Ад", ["Українська"]="Пекло", ["Español"]="Infierno", ["Deutsch"]="Hölle", ["Français"]="Enfer", ["Türkçe"]="Cehennem"},
-["DarkDimension"] = {["Русский"]="Темное Измерение", ["English"]="Dark Dimension", ["Українська"]="Темний Вимір", ["Español"]="Dimensión Oscura", ["Deutsch"]="Dunkle Dimension", ["Français"]="Dimension Sombre", ["Türkçe"]="Karanlık Boyut"},
-["Astro"] = {["Русский"]="Астро", ["English"]="Astro", ["Українська"]="Астро", ["Español"]="Astro", ["Deutsch"]="Astro", ["Français"]="Astro", ["Türkçe"]="Astro"},
-["AstroV2"] = {["Русский"]="Астро V2", ["English"]="Astro V2", ["Українська"]="Астро V2", ["Español"]="Astro V2", ["Deutsch"]="Astro V2", ["Français"]="Astro V2", ["Türkçe"]="Astro V2"}
+["Normal"] = {["Русский"]="Обычный", ["English"]="Normal"},
+["Hard"] = {["Русский"]="Сложный", ["English"]="Hard"},
+["VeryHard"] = {["Русский"]="Очень сложный", ["English"]="Very Hard"},
+["Insane"] = {["Русский"]="Безумный", ["English"]="Insane"},
+["Nightmare"] = {["Русский"]="Кошмар", ["English"]="Nightmare"},
+["BossRush"] = {["Русский"]="Босс Раш", ["English"]="Boss Rush"},
+["ThunderStorm"] = {["Русский"]="Гроза", ["English"]="Thunderstorm"},
+["Zombie"] = {["Русский"]="Зомби", ["English"]="Zombie"},
+["ZombieV2"] = {["Русский"]="Зомби V2", ["English"]="Zombie V2"},
+["Christmas"] = {["Русский"]="Рождество", ["English"]="Christmas"},
+["Hell"] = {["Русский"]="Ад", ["English"]="Ад"},
+["DarkDimension"] = {["Русский"]="Темное Измерение", ["English"]="Dark Dimension"},
+["Astro"] = {["Русский"]="Астро", ["English"]="Astro"},
+["AstroV2"] = {["Русский"]="Астро V2", ["English"]="Astro V2"}
 }
 
 local Langs = {
@@ -32,22 +32,6 @@ KeyPrefix = "  Клавиша: [",
 infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
 },
 ["English"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
-AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
-SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
-KeyPrefix = "  Key: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
-},
-["ru"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
-AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
-KeyPrefix = "  Клавиша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
-},
-["en"] = {
 FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
 AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
 AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
@@ -113,7 +97,7 @@ return "rbxassetid://13861514339"
 end)
 if success and result then return result end
 return "rbxassetid://13861514339"
-end)
+end
 
 local function makeDraggable(frame, parentFrame)
 local dragging = false
@@ -685,4 +669,61 @@ Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
 local str = Instance.new("UIStroke", b)
 str.Color = Color3.fromRGB(35, 38, 52)
 str.Thickness = 1
-table
+table.insert(allStyledStrokes, str)
+
+Instance.new("UIPadding", b).PaddingLeft = UDim.new(0, 15)
+
+b.MouseEnter:Connect(function()
+TS:Create(str, TweenInfo.new(0.2), {Color = activeThemeCyan}):Play()
+if not b:GetAttribute("IsActive") then
+TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(28, 31, 43)}):Play()
+end
+end)
+
+b.MouseLeave:Connect(function()
+TS:Create(str, TweenInfo.new(0.2), {Color = Color3.fromRGB(35, 38, 52)}):Play()
+if not b:GetAttribute("IsActive") then
+TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31)}):Play()
+end
+end)
+return b
+end
+
+local AutoBtnSelectorMain = createStyledBtn(farmPage)
+AutoBtnSelectorMain.LayoutOrder = 1
+
+local AutoBtnScroll = Instance.new("ScrollingFrame", farmPage)
+AutoBtnScroll.Size = UDim2.new(1, -6, 0, 0)
+AutoBtnScroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+AutoBtnScroll.Visible = false
+AutoBtnScroll.ZIndex = 50
+AutoBtnScroll.BorderSizePixel = 0
+AutoBtnScroll.ScrollBarThickness = 3
+AutoBtnScroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
+AutoBtnScroll.CanvasSize = UDim2.new(0, 0, 0, 500)
+AutoBtnScroll.LayoutOrder = 2
+table.insert(allScrollFrames, AutoBtnScroll)
+
+Instance.new("UICorner", AutoBtnScroll).CornerRadius = UDim.new(0, 10)
+local scrollListLayout = Instance.new("UIListLayout", AutoBtnScroll)
+scrollListLayout.Padding = UDim.new(0, 4)
+
+local function createKeyToggle(keyName)
+local btn = Instance.new("TextButton", AutoBtnScroll)
+btn.Size = UDim2.new(1, -6, 0, 32)
+btn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
+btn.TextColor3 = Color3.fromRGB(200, 205, 220)
+local L = Langs[CurrentLang] or Langs["English"]
+btn.Text = (L.KeyPrefix or "  Клавиша: [") .. keyName:upper() .. "]"
+btn.Font = Enum.Font.GothamSemibold
+btn.TextSize = 12
+btn.TextXAlignment = Enum.TextXAlignment.Left
+btn.ZIndex = 51
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+codeblock
+keyButtonsMap[keyName] = btn
+
+local function applyVisual()
+btn.BackgroundColor3 = SelectedKeys[keyName] and activeThemeColor or Color3.fromRGB(28, 31, 43)
+btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255)
