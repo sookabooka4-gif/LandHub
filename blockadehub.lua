@@ -1,3 +1,276 @@
+-- ========================================================
+-- ⚙️ НАСТРОЙКИ СКРИПТА
+-- ========================================================
+local HUB_NAME = "VaisHub"
+local HUB_VERSION = "v0.8 Beta"
+local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
+
+-- ========================================================
+-- 🌍 ПЕРЕВОДЫ И ЛОГИКА
+-- ========================================================
+local VoteModesTranslated = {
+["Normal"] = {["ru"]="Обычный", ["en"]="Normal"},
+["Hard"] = {["ru"]="Сложный", ["en"]="Hard"},
+["VeryHard"] = {["ru"]="Очень сложный", ["en"]="Very Hard"},
+["Insane"] = {["ru"]="Безумный", ["en"]="Insane"},
+["Nightmare"] = {["ru"]="Кошмар", ["en"]="Nightmare"},
+["BossRush"] = {["ru"]="Босс Раш", ["en"]="Boss Rush"},
+["ThunderStorm"] = {["ru"]="Гроза", ["en"]="Thunderstorm"},
+["Zombie"] = {["ru"]="Зомби", ["en"]="Zombie"},
+["ZombieV2"] = {["ru"]="Зомби V2", ["en"]="Zombie V2"},
+["Christmas"] = {["ru"]="Рождество", ["en"]="Christmas"},
+["Hell"] = {["ru"]="Ад", ["en"]="Hell"},
+["DarkDimension"] = {["ru"]="Темное Измерение", ["en"]="Dark Dimension"},
+["Astro"] = {["ru"]="Астро", ["en"]="Astro"},
+["AstroV2"] = {["ru"]="Астро V2", ["en"]="Astro V2"}
+}
+
+local Langs = {
+["ru"] = {
+FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
+AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
+AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
+SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
+KeyPrefix = "  Клавиша: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
+},
+["en"] = {
+FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
+AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
+AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
+SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
+KeyPrefix = "  Key: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
+}
+}
+
+-- Сервисы Roblox
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local VIM = game:GetService("VirtualInputManager")
+local VU = game:GetService("VirtualUser")
+local RS = game:GetService("ReplicatedStorage")
+local CoolPlr = game.Players.LocalPlayer
+
+-- Состояние логики
+local Turn, AttackTurn, EspTurn, AfkTurn, AutoReadyTurn, AutoVoteTurn, AutoKeyTurn = false, false, false, false, false, false, false
+local OpenKey = Enum.KeyCode.LeftAlt
+local CurrentLang = "ru"
+local SelectedVoteMode = 0
+local SelectedSpeed = 16
+
+-- Переменные автофарма (КД 0.2 секунды)
+local FarmDelay = 0.2
+local EnemyDetectedTime = 0
+local WaitingForFarm = false
+local AttackDebounce = false
+
+local SelectedKeys = {
+X = false, T = false, F = false, H = false, Y = false,
+G = false, v = false, B = false, Z = false, R = false,
+E = false, Q = false, U = false, C = false
+}
+
+local keyButtonsMap = {}
+
+if CoolPlr.PlayerGui:FindFirstChild("BlockadeHub_Final") then
+CoolPlr.PlayerGui.BlockadeHub_Final:Destroy()
+end
+
+local Gui = Instance.new("ScreenGui", CoolPlr.PlayerGui)
+Gui.Name = "BlockadeHub_Final"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.DisplayOrder = 999999
+
+local function getAsset(url)
+local success, result = pcall(function()
+local filename = "blockade_splash.png"
+if isfile and isfile(filename) then
+return getcustomasset(filename)
+elseif writefile and getcustomasset then
+local data = game:HttpGet(url)
+if data then
+writefile(filename, data)
+return getcustomasset(filename)
+end
+end
+return "rbxassetid://13861514339"
+end)
+if success and result then return result end
+return "rbxassetid://13861514339"
+end
+
+local function makeDraggable(frame, parentFrame)
+local dragging = false
+local dragInput, dragStart, startPos
+
+frame.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+dragging = true
+dragStart = input.Position
+startPos = parentFrame.Position
+
+input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End then
+dragging = false
+end
+end)
+end
+end)
+
+frame.InputChanged:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+dragInput = input
+end
+end)
+
+UIS.InputChanged:Connect(function(input)
+if input == dragInput and dragging then
+local delta = input.Position - dragStart
+local viewport = workspace.CurrentCamera.ViewportSize
+
+local newX = startPos.X.Offset + delta.X
+local newY = startPos.Y.Offset + delta.Y
+
+local maxX = viewport.X - parentFrame.AbsoluteSize.X
+local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
+
+newX = math.clamp(newX, 0, maxX)
+newY = math.clamp(newY, 0, maxY)
+
+parentFrame.Position = UDim2.new(0, newX, 0, newY)
+end
+end)
+end
+
+for _, v in pairs(getconnections(CoolPlr.Idled)) do v:Disable() end
+
+task.spawn(function()
+while task.wait(25) do
+if AfkTurn then
+pcall(function()
+local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
+local cam = workspace.CurrentCamera
+VU:CaptureController()
+VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
+if hrp then
+local oldCF = hrp.CFrame
+hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
+task.wait(0.1)
+hrp.CFrame = oldCF
+end
+VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
+end)
+end
+end
+end)
+
+task.spawn(function()
+while true do
+task.wait(0.01)
+if AutoVoteTurn and SelectedVoteMode ~= 0 then
+pcall(function()
+local play = CoolPlr.PlayerGui:FindFirstChild("Play")
+if play and play.Main.Visible then
+local event = RS:FindFirstChild("Vote")
+if event then event:FireServer(SelectedVoteMode) end
+end
+end)
+end
+end
+end)
+
+local cachedZone = nil
+task.spawn(function()
+while true do
+task.wait(2)
+if AutoReadyTurn and (not cachedZone or not cachedZone:IsDescendantOf(workspace)) then
+cachedZone = nil
+local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
+local targetFolder = maps or workspace
+for _, v in pairs(targetFolder:GetChildren()) do
+if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+cachedZone = v; break
+end
+end
+if not cachedZone then
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+cachedZone = v; break
+end
+end
+end
+end
+end
+end)
+
+task.spawn(function()
+while true do
+task.wait(0.3)
+if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) then
+local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
+if hrp then
+if (cachedZone.Position - hrp.Position).Magnitude <= 150 then
+task.wait(5)
+if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") then
+local currentHrp = CoolPlr.Character.HumanoidRootPart
+local angle = math.random() * math.pi * 2
+local offset = math.random() * 3
+currentHrp.CFrame = CFrame.new(cachedZone.Position + Vector3.new(math.cos(angle)*offset, 3, math.sin(angle)*offset))
+task.wait(4)
+end
+end
+end
+end
+end
+end)
+
+task.spawn(function()
+while true do
+task.wait(0.1)
+if AutoKeyTurn then
+for keyName, isEnabled in pairs(SelectedKeys) do
+if isEnabled then
+pcall(function()
+local keyCode = Enum.KeyCode[keyName:upper()]
+VIM:SendKeyEvent(true, keyCode, false, game)
+task.wait(0.02)
+VIM:SendKeyEvent(false, keyCode, false, game)
+end)
+end
+end
+end
+end
+end)
+
+local function applyESP(model)
+if not model:FindFirstChild("EspHighlight") then
+local hl = Instance.new("Highlight")
+hl.Name = "EspHighlight"; hl.Parent = model
+hl.FillColor = Color3.fromRGB(255, 0, 0); hl.OutlineColor = Color3.new(1, 1, 1)
+hl.FillTransparency = 0.5; hl.OutlineTransparency = 0; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+end
+end
+
+task.spawn(function()
+while task.wait(1) do
+if EspTurn then
+for _, obj in pairs(workspace:GetDescendants()) do
+if obj:IsA("Model") and obj.Name:lower():find("skibidi") then
+applyESP(obj)
+end
+end
+else
+for _, obj in pairs(workspace:GetDescendants()) do
+local hl = obj:FindFirstChild("EspHighlight")
+if hl then hl:Destroy() end
+end
+end
+end
+end)
+
 -- Экран выбора языка с эпичной анимацией взрыва/раширения
 local SplashOverlay = Instance.new("Frame", Gui)
 SplashOverlay.Size = UDim2.new(1, 0, 1, 0)
@@ -432,7 +705,7 @@ local btn = Instance.new("TextButton", AutoBtnScroll)
 btn.Size = UDim2.new(1, -6, 0, 32)
 btn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
 btn.TextColor3 = Color3.fromRGB(200, 205, 220)
-local L = Langs[CurrentLang] or Langs["English"]
+local L = Langs[CurrentLang] or Langs["en"]
 btn.Text = (L.KeyPrefix or "  Клавиша: [") .. keyName:upper() .. "]"
 btn.Font = Enum.Font.GothamSemibold
 btn.TextSize = 12
@@ -615,13 +888,8 @@ local alphaOptions = {
 }
 
 local langOptions = {
-{name = "Русский", value = "Русский"},
-{name = "English", value = "English"},
-{name = "Українська", value = "Українська"},
-{name = "Español", value = "Español"},
-{name = "Deutsch", value = "Deutsch"},
-{name = "Français", value = "Français"},
-{name = "Türkçe", value = "Türkçe"}
+{name = "Русский", value = "ru"},
+{name = "English", value = "en"}
 }
 
 speedDropdownRef = createFixedDropdownSetting(settingsPage, 1, "СКОРОСТЬ", speedOptions, function(opt)
@@ -658,9 +926,9 @@ end)
 langDropdownRef.Button.Text = "Русский"
 
 function updateUI()
-local L = Langs[CurrentLang] or Langs["English"]
+local L = Langs[CurrentLang] or Langs["en"]
 
-tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "English" and "Info" or "Инфо")
+tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "en" and "Info" or "Инфо")
 tabButtonsList["tabFarm"].Text = L.FarmT
 tabButtonsList["tabVisuals"].Text = L.VisT
 tabButtonsList["tabVote"].Text = L.VoteT
@@ -770,61 +1038,3 @@ TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.
 Size = UDim2.new(0, 530, 0, 380),
 Position = UDim2.new(0.5, -265, 0.5, -190)
 }):Play()
-end
-
-BlueBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("Русский", BlueBtn, RedBtn) end)
-RedBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("English", RedBtn, BlueBtn) end)
-
-local isOpen = true
-local lastPosition = Main.Position
-local isToggling = false
-
-local function toggleMain()
-if isToggling then return end
-isToggling = true
-isOpen = not isOpen
-
-if isOpen then
-Main.Visible = true
-OpenBtn.Visible = false
-
-local targetPos = lastPosition
-Main.Position = targetPos + UDim2.new(0, 0, 0, -250)
-Main.Size = UDim2.new(0, 10, 0, 10)
-
-TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Position = targetPos,
-Size = UDim2.new(0, 530, 0, 380)
-}):Play()
-
-task.wait(0.35)
-isToggling = false
-else
-lastPosition = Main.Position
-local centerPos = lastPosition + UDim2.new(0, 265, 0, 190)
-
-local closeTween = TS:Create(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-Position = centerPos,
-Size = UDim2.new(0, 0, 0, 0)
-})
-closeTween:Play()
-closeTween.Completed:Wait()
-
-Main.Visible = false
-Main.Size = UDim2.new(0, 530, 0, 380)
-Main.Position = lastPosition
-OpenBtn.Visible = true
-isToggling = false
-end
-end
-
-CloseBtn.MouseButton1Click:Connect(toggleMain)
-OpenBtn.MouseButton1Click:Connect(toggleMain)
-
-UIS.InputBegan:Connect(function(i, p)
-if not p and i.KeyCode == OpenKey then
-toggleMain()
-end
-end)
-
-updateUI()
