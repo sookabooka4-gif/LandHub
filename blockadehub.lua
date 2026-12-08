@@ -1,3 +1,6 @@
+-- ========================================================
+-- ⚙️ НАСТРОЙКИ СКРИПТА
+-- ========================================================
 local HUB_NAME = "VaisHub"
 local HUB_VERSION = "v0.8 Beta"
 local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
@@ -6,20 +9,20 @@ local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
 -- 🌍 ПЕРЕВОДЫ И ЛОГИКА
 -- ========================================================
 local VoteModesTranslated = {
-["Normal"] = {["Русский"]="Обычный", ["English"]="Normal"},
-["Hard"] = {["Русский"]="Сложный", ["English"]="Hard"},
-["VeryHard"] = {["Русский"]="Очень сложный", ["English"]="Very Hard"},
-["Insane"] = {["Русский"]="Безумный", ["English"]="Insane"},
-["Nightmare"] = {["Русский"]="Кошмар", ["English"]="Nightmare"},
-["BossRush"] = {["Русский"]="Босс Раш", ["English"]="Boss Rush"},
-["ThunderStorm"] = {["Русский"]="Гроза", ["English"]="Thunderstorm"},
-["Zombie"] = {["Русский"]="Зомби", ["English"]="Zombie"},
-["ZombieV2"] = {["Русский"]="Зомби V2", ["English"]="Zombie V2"},
-["Christmas"] = {["Русский"]="Рождество", ["English"]="Christmas"},
-["Hell"] = {["Русский"]="Ад", ["English"]="Ад"},
-["DarkDimension"] = {["Русский"]="Темное Измерение", ["English"]="Dark Dimension"},
-["Astro"] = {["Русский"]="Астро", ["English"]="Astro"},
-["AstroV2"] = {["Русский"]="Астро V2", ["English"]="Astro V2"}
+["Normal"] = {["Русский"]="Обычный", ["English"]="Normal", ["Українська"]="Звичайний", ["Español"]="Normal", ["Deutsch"]="Normal", ["Français"]="Normal", ["Türkçe"]="Normal"},
+["Hard"] = {["Русский"]="Сложный", ["English"]="Hard", ["Українська"]="Складний", ["Español"]="Difícil", ["Deutsch"]="Schwer", ["Français"]="Difficile", ["Türkçe"]="Zor"},
+["VeryHard"] = {["Русский"]="Очень сложный", ["English"]="Very Hard", ["Українська"]="Дуже складний", ["Español"]="Muy Difícil", ["Deutsch"]="Sehr Schwer", ["Français"]="Très Difficile", ["Türkçe"]="Çok Zor"},
+["Insane"] = {["Русский"]="Безумный", ["English"]="Insane", ["Українська"]="Божевільний", ["Español"]="Demencial", ["Deutsch"]="Verrückt", ["Français"]="Insensé", ["Türkçe"]="Deli"},
+["Nightmare"] = {["Русский"]="Кошмар", ["English"]="Nightmare", ["Українська"]="Кошмар", ["Español"]="Pesadilla", ["Deutsch"]="Alptraum", ["Français"]="Cauchemar", ["Türkçe"]="Kabus"},
+["BossRush"] = {["Русский"]="Босс Раш", ["English"]="Boss Rush", ["Українська"]="Бос Раш", ["Español"]="Boss Rush", ["Deutsch"]="Boss-Ansturm", ["Français"]="Boss Rush", ["Türkçe"]="Boss Akını"},
+["ThunderStorm"] = {["Русский"]="Гроза", ["English"]="Thunderstorm", ["Українська"]="Гроза", ["Español"]="Tormenta", ["Deutsch"]="Gewitter", ["Français"]="Orage", ["Türkçe"]="Fırtına"},
+["Zombie"] = {["Русский"]="Зомби", ["English"]="Zombie", ["Українська"]="Зомбі", ["Español"]="Zombi", ["Deutsch"]="Zombie", ["Français"]="Zombie", ["Türkçe"]="Zombie"},
+["ZombieV2"] = {["Русский"]="Зомби V2", ["English"]="Zombie V2", ["Українська"]="Зомбі V2", ["Español"]="Zombi V2", ["Deutsch"]="Zombie V2", ["Français"]="Zombie V2", ["Türkçe"]="Zombie V2"},
+["Christmas"] = {["Русский"]="Рождество", ["English"]="Christmas", ["Українська"]="Різдво", ["Español"]="Navidad", ["Deutsch"]="Weihnachten", ["Français"]="Noël", ["Türkçe"]="Noel"},
+["Hell"] = {["Русский"]="Ад", ["English"]="Ад", ["Українська"]="Пекло", ["Español"]="Infierno", ["Deutsch"]="Hölle", ["Français"]="Enfer", ["Türkçe"]="Cehennem"},
+["DarkDimension"] = {["Русский"]="Темное Измерение", ["English"]="Dark Dimension", ["Українська"]="Темний Вимір", ["Español"]="Dimensión Oscura", ["Deutsch"]="Dunkle Dimension", ["Français"]="Dimension Sombre", ["Türkçe"]="Karanlık Boyut"},
+["Astro"] = {["Русский"]="Астро", ["English"]="Astro", ["Українська"]="Астро", ["Español"]="Astro", ["Deutsch"]="Astro", ["Français"]="Astro", ["Türkçe"]="Astro"},
+["AstroV2"] = {["Русский"]="Астро V2", ["English"]="Astro V2", ["Українська"]="Астро V2", ["Español"]="Astro V2", ["Deutsch"]="Astro V2", ["Français"]="Astro V2", ["Türkçe"]="Astro V2"}
 }
 
 local Langs = {
@@ -38,6 +41,46 @@ AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY
 SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
 KeyPrefix = "  Key: [",
 infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
+},
+["Українська"] = {
+FarmT = "⚔️ Фарм", VisT = "👁️ Візуали", SettT = "⚙️ Налаштування", VoteT = "🗳️ Голосування",
+AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "УВІМКНУТИ ESP", Bind = "КЛВІША", Lang = "МОВА",
+AFK = "АНТИ-AFK", AReady = "АВТО ГОТОВНІСТЬ", AVote = "АВТО ГОЛОСУВАННЯ", KeySelector = "ВИБІР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
+SpeedText = "ШВИДКІСТЬ", ThemeText = "ТЕМА", AlphaText = "ПРОЗОРИСТЬ",
+KeyPrefix = "  Клавіша: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Статус: Працює 🟢\n• Зменшено кд фарму, оновлено мову та додано клавішу C[cite: 2]\n\nДякуємо за використання!"
+},
+["Español"] = {
+FarmT = "⚔️ Farm", VisT = "👁️ Visuales", SettT = "⚙️ Ajustes", VoteT = "🗳️ Votación",
+AFarm = "AUTO FARM", AAtk = "AUTO ATAQUE", ESP = "ACTIVAR ESP", Bind = "TECLA", Lang = "IDIOMA",
+AFK = "ANTI-AFK", AReady = "AUTO LISTO", AVote = "AUTO VOTACIÓN", KeySelector = "SELECTOR DE TECLAS ▼", AutoKeyTrigger = "AUTO TECLA",
+SpeedText = "VELOCIDAD", ThemeText = "TEMA", AlphaText = "TRANSPARENCIA",
+KeyPrefix = "  Tecla: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Estado: Funcionando 🟢\n• Enfriamiento de granja reducido, idioma actualizado y tecla C agregada[cite: 2]\n\n¡Gracias por usarlo!"
+},
+["Deutsch"] = {
+FarmT = "⚔️ Farmen", VisT = "👁️ Visuelle", SettT = "⚙️ Einstellungen", VoteT = "🗳️ Abstimmung",
+AFarm = "AUTO FARM", AAtk = "AUTO ANGRIFF", ESP = "ESP AKTIVIEREN", Bind = "TASTE", Lang = "SPRACHE",
+AFK = "ANTI-AFK", AReady = "AUTO BEREIT", AVote = "AUTO ABSTIMMUNG", KeySelector = "TASTEN-AUSWAHL ▼", AutoKeyTrigger = "AUTO TASTE",
+SpeedText = "GESCHWINDIGKEIT", ThemeText = "THEMA", AlphaText = "TRANSPARENZ",
+KeyPrefix = "  Taste: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Läuft 🟢\n• Farm-Abklingzeit reduziert, Sprache aktualisiert und C-Taste hinzugefügt[cite: 2]\n\nDanke fürs Nutzen!"
+},
+["Français"] = {
+FarmT = "⚔️ Ferme", VisT = "👁️ Visuels", SettT = "⚙️ Réglages", VoteT = "🗳️ Vote",
+AFarm = "AUTO FARM", AAtk = "AUTO ATTAQUE", ESP = "ACTIVER ESP", Bind = "TOUCHE", Lang = "LANGUE",
+AFK = "ANTI-AFK", AReady = "AUTO PRÊТ", AVote = "AUTO VOTE", KeySelector = "SÉLECTEUR DE TOUCHES ▼", AutoKeyTrigger = "AUTO TOUCHE",
+SpeedText = "VITESS", ThemeText = "THÈME", AlphaText = "TRANSPARENCE",
+KeyPrefix = "  Touche: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Statut: Actif 🟢\n• Recharge de ferme réduite, langue mise à jour et touche C ajoutée[cite: 2]\n\nMerci !"
+},
+["Türkçe"] = {
+FarmT = "⚔️ Farm", VisT = "👁️ Görseller", SettT = "⚙️ Ayarlar", VoteT = "🗳️ Oylama",
+AFarm = "OTO FARM", AAtk = "OTO SALDIRI", ESP = "ESP AÇ", Bind = "TUŞ ATAMASI", Lang = "DİL",
+AFK = "ANTI-AFK", AReady = "OTO HAZIR", AVote = "OTO OYLAMA", KeySelector = "TUŞ SEÇİCІ ▼", AutoKeyTrigger = "OTO TUŞ",
+SpeedText = "HIZ", ThemeText = "TEMA", AlphaText = "SAYDAMLIK",
+KeyPrefix = "  Tuş: [",
+infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Durum: Çalışıyor 🟢\n• Farm bekleme süresi azaltıldı, dil güncellendi ve C tuşu eklendi[cite: 2]\n\nKullandığınız için teşekkürler!"
 }
 }
 
@@ -144,7 +187,7 @@ newY = math.clamp(newY, 0, maxY)
 parentFrame.Position = UDim2.new(0, newX, 0, newY)
 end
 end)
-end)
+end
 
 for _, v in pairs(getconnections(CoolPlr.Idled)) do v:Disable() end
 
@@ -164,7 +207,6 @@ hrp.CFrame = oldCF
 end
 VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
 end)
-end
 end
 end
 end)
@@ -521,6 +563,7 @@ Instance.new("UICorner", ActiveTabIndicator).CornerRadius = UDim.new(0, 9)
 local IndicatorStroke = Instance.new("UIStroke", ActiveTabIndicator)
 IndicatorStroke.Color = Color3.fromRGB(0, 210, 255)
 IndicatorStroke.Thickness = 1.2
+IndicatorStroke.Transparency = 0.3
 IndicatorStrokeRef = IndicatorStroke
 
 local tabs = {}
@@ -726,4 +769,395 @@ keyButtonsMap[keyName] = btn
 
 local function applyVisual()
 btn.BackgroundColor3 = SelectedKeys[keyName] and activeThemeColor or Color3.fromRGB(28, 31, 43)
-btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255)
+btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 205, 220)
+end
+btn.MouseButton1Click:Connect(function()
+SelectedKeys[keyName] = not SelectedKeys[keyName]
+applyVisual()
+end)
+end
+
+for _, k in ipairs({"X", "T", "F", "H", "Y", "G", "v", "B", "Z", "R", "E", "Q", "U", "C"}) do
+createKeyToggle(k)
+end
+
+local autoBtnOpen = false
+AutoBtnSelectorMain.MouseButton1Click:Connect(function()
+autoBtnOpen = not autoBtnOpen
+if autoBtnOpen then
+AutoBtnScroll.Visible = true
+TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 150)}):Play()
+else
+TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 0)}):Play()
+task.wait(0.2)
+if not autoBtnOpen then AutoBtnScroll.Visible = false end
+end
+end)
+
+local AutoKeyTriggerB = createStyledBtn(farmPage); AutoKeyTriggerB.LayoutOrder = 3
+local TpB = createStyledBtn(farmPage); TpB.LayoutOrder = 4
+local AtkB = createStyledBtn(farmPage); AtkB.LayoutOrder = 5
+local ReadyB = createStyledBtn(farmPage); ReadyB.LayoutOrder = 6
+
+local EspB = createStyledBtn(visualPage); EspB.LayoutOrder = 1
+local VoteBtn = createStyledBtn(votePage); VoteBtn.LayoutOrder = 1
+
+-- АНТИ-АФК ТЕПЕРЬ В НАСТРОЙКАХ (внизу кнопок настроек)
+local AfkBBtn = createStyledBtn(settingsPage); AfkBBtn.LayoutOrder = 10
+
+local VoteModeContainer = Instance.new("ScrollingFrame", votePage)
+VoteModeContainer.Size = UDim2.new(1, -6, 0, 240)
+VoteModeContainer.BackgroundTransparency = 1
+VoteModeContainer.ScrollBarThickness = 4
+VoteModeContainer.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
+VoteModeContainer.ZIndex = 8
+VoteModeContainer.CanvasSize = UDim2.new(0, 0, 0, 650)
+VoteModeContainer.LayoutOrder = 2
+table.insert(allScrollFrames, VoteModeContainer)
+
+local voteListLayout = Instance.new("UIListLayout", VoteModeContainer)
+voteListLayout.Padding = UDim.new(0, 6)
+
+local voteButtonsMap = {}
+local rawVoteModes = {"Normal", "Hard", "VeryHard", "Insane", "Nightmare", "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas", "Hell", "DarkDimension", "Astro", "AstroV2"}
+
+for _, mode in pairs(rawVoteModes) do
+local b = createStyledBtn(VoteModeContainer)
+voteButtonsMap[mode] = b
+local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
+b.Text = "🗳️ " .. localizedName
+
+codeblock
+b.MouseButton1Click:Connect(function()
+SelectedVoteMode = mode
+for _, obj in pairs(VoteModeContainer:GetChildren()) do
+if obj:IsA("TextButton") then
+obj:SetAttribute("IsActive", false)
+TS:Create(obj, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
+end
+end
+b:SetAttribute("IsActive", true)
+TS:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+end)
+end
+
+local speedDropdownRef, themeDropdownRef, alphaDropdownRef, langDropdownRef
+
+local function createFixedDropdownSetting(parent, orderIndex, titleText, optionsArray, onSelectCallback)
+local cont = Instance.new("Frame", parent)
+cont.Size = UDim2.new(1, -6, 0, 40)
+cont.BackgroundTransparency = 1
+cont.ZIndex = 8
+cont.LayoutOrder = orderIndex
+
+codeblock
+local lab = Instance.new("TextLabel", cont)
+lab.Size = UDim2.new(0.4, 0, 1, 0)
+lab.Position = UDim2.new(0, 12, 0, 0)
+lab.BackgroundTransparency = 1
+lab.TextColor3 = Color3.fromRGB(190, 195, 210)
+lab.Font = Enum.Font.GothamSemibold
+lab.TextSize = 13
+lab.ZIndex = 9
+lab.TextXAlignment = Enum.TextXAlignment.Left
+lab.Text = "  " .. titleText
+
+local btn = Instance.new("TextButton", cont)
+btn.Size = UDim2.new(0.55, 0, 0, 36)
+btn.Position = UDim2.new(0.45, 0, 0, 2)
+btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamSemibold
+btn.TextSize = 13
+btn.ZIndex = 50
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+local stroke = Instance.new("UIStroke", btn)
+stroke.Color = Color3.fromRGB(35, 38, 52)
+
+local scroll = Instance.new("ScrollingFrame", btn)
+scroll.Size = UDim2.new(1, 0, 0, 0)
+scroll.Position = UDim2.new(0, 0, 1, 5)
+scroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+scroll.Visible = false
+scroll.ZIndex = 60
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 3
+scroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
+table.insert(allScrollFrames, scroll)
+scroll.CanvasSize = UDim2.new(0, 0, 0, #optionsArray * 36)
+Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 8)
+Instance.new("UIListLayout", scroll).Padding = UDim.new(0, 4)
+
+for _, optData in ipairs(optionsArray) do
+local optBtn = Instance.new("TextButton", scroll)
+optBtn.Size = UDim2.new(1, -4, 0, 32)
+optBtn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
+optBtn.TextColor3 = Color3.fromRGB(210, 215, 230)
+optBtn.Text = optData.name
+optBtn.Font = Enum.Font.GothamSemibold
+optBtn.TextSize = 12
+optBtn.ZIndex = 61
+Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
+
+codeblock
+optBtn.MouseButton1Click:Connect(function()
+TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+task.wait(0.2)
+scroll.Visible = false
+onSelectCallback(optData)
+end)
+end
+
+local isOpenDropdown = false
+btn.MouseButton1Click:Connect(function()
+isOpenDropdown = not isOpenDropdown
+if isOpenDropdown then
+scroll.Visible = true
+local targetH = math.clamp(#optionsArray * 36, 0, 130)
+TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, targetH)}):Play()
+else
+TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+task.wait(0.2)
+if not isOpenDropdown then scroll.Visible = false end
+end
+end)
+
+return {Button = btn, Label = lab}
+end
+
+local speedOptions = {}
+for i = 10, 100, 10 do table.insert(speedOptions, {name = tostring(i), value = i}) end
+
+local themeOptions = {
+{name = "Синяя 🔵", value = "Синяя"},
+{name = "Зеленая 🟢", value = "Зеленая"},
+{name = "Фиолетовая 🟣", value = "Фиолетовая"}
+}
+
+local alphaOptions = {
+{name = "1. Непрозрачный", value = 0},
+{name = "2. Чуть виден", value = 0.15},
+{name = "3. Средне", value = 0.3},
+{name = "4. Сильно", value = 0.45},
+{name = "5. Максимум", value = 0.6}
+}
+
+local langOptions = {
+{name = "Русский", value = "Русский"},
+{name = "English", value = "English"},
+{name = "Українська", value = "Українська"},
+{name = "Español", value = "Español"},
+{name = "Deutsch", value = "Deutsch"},
+{name = "Français", value = "Français"},
+{name = "Türkçe", value = "Türkçe"}
+}
+
+speedDropdownRef = createFixedDropdownSetting(settingsPage, 1, "СКОРОСТЬ", speedOptions, function(opt)
+SelectedSpeed = opt.value
+speedDropdownRef.Button.Text = tostring(opt.value)
+pcall(function()
+if CoolPlr.Character then
+local hum = CoolPlr.Character:FindFirstChildOfClass("Humanoid")
+if hum then hum.WalkSpeed = SelectedSpeed end
+end
+end)
+end)
+speedDropdownRef.Button.Text = tostring(SelectedSpeed)
+
+themeDropdownRef = createFixedDropdownSetting(settingsPage, 2, "ТЕМА МЕНЮ", themeOptions, function(opt)
+CurrentTheme = opt.value
+themeDropdownRef.Button.Text = opt.name
+updateThemeColors()
+updateUI()
+end)
+themeDropdownRef.Button.Text = "Синяя 🔵"
+
+alphaDropdownRef = createFixedDropdownSetting(settingsPage, 3, "ПРОЗРАЧНОСТЬ", alphaOptions, function(opt)
+alphaDropdownRef.Button.Text = opt.name
+TS:Create(Main, TweenInfo.new(0.3), {BackgroundTransparency = opt.value}):Play()
+end)
+alphaDropdownRef.Button.Text = "1. Непрозрачный"
+
+langDropdownRef = createFixedDropdownSetting(settingsPage, 4, "ЯЗЫК", langOptions, function(opt)
+CurrentLang = opt.value
+langDropdownRef.Button.Text = opt.name
+updateUI()
+end)
+langDropdownRef.Button.Text = "Русский"
+
+function updateUI()
+local L = Langs[CurrentLang] or Langs["English"]
+
+codeblock
+tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "English" and "Info" or "Инфо")
+tabButtonsList["tabFarm"].Text = L.FarmT
+tabButtonsList["tabVisuals"].Text = L.VisT
+tabButtonsList["tabVote"].Text = L.VoteT
+tabButtonsList["tabSettings"].Text = L.SettT
+
+HubTitle.Text = HUB_NAME .. " (" .. HUB_VERSION .. ")"
+InfoTextLabel.Text = L.infoText
+
+TpB.Text = L.AFarm .. ": " .. (Turn and "ON" or "OFF")
+AtkB.Text = L.AAtk .. ": " .. (AttackTurn and "ON" or "OFF")
+AutoBtnSelectorMain.Text = L.KeySelector
+AutoKeyTriggerB.Text = L.AutoKeyTrigger .. ": " .. (AutoKeyTurn and "ON" or "OFF")
+ReadyB.Text = L.AReady .. ": " .. (AutoReadyTurn and "ON" or "OFF")
+EspB.Text = L.ESP .. ": " .. (EspTurn and "ON" or "OFF")
+AfkBBtn.Text = L.AFK .. ": " .. (AfkTurn and "ON" or "OFF")
+VoteBtn.Text = L.AVote .. ": " .. (AutoVoteTurn and "ON" or "OFF")
+
+speedDropdownRef.Label.Text = "  " .. L.SpeedText
+themeDropdownRef.Label.Text = "  " .. L.ThemeText
+alphaDropdownRef.Label.Text = "  " .. L.AlphaText
+langDropdownRef.Label.Text = "  " .. L.Lang
+
+for kName, btnObj in pairs(keyButtonsMap) do
+if btnObj then
+btnObj.Text = (L.KeyPrefix or "  Клавиша: [") .. kName:upper() .. "]"
+end
+end
+
+for _, mode in pairs(rawVoteModes) do
+local btn = voteButtonsMap[mode]
+if btn then
+local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
+local isSelected = (SelectedVoteMode == mode)
+btn.Text = "🗳️ " .. localizedName
+btn:SetAttribute("IsActive", isSelected)
+if isSelected then
+btn.BackgroundColor3 = activeThemeColor
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+else
+btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+btn.TextColor3 = Color3.fromRGB(190, 195, 210)
+end
+end
+end
+
+local function applyColor(btn, state)
+btn:SetAttribute("IsActive", state)
+if state then
+TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+else
+TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
+end
+end
+applyColor(TpB, Turn)
+applyColor(AtkB, AttackTurn)
+applyColor(ReadyB, AutoReadyTurn)
+applyColor(AutoKeyTriggerB, AutoKeyTurn)
+applyColor(EspB, EspTurn)
+applyColor(AfkBBtn, AfkTurn)
+applyColor(VoteBtn, AutoVoteTurn)
+end
+
+TpB.MouseButton1Click:Connect(function() Turn = not Turn; updateUI() end)
+AtkB.MouseButton1Click:Connect(function() AttackTurn = not AttackTurn; updateUI() end)
+ReadyB.MouseButton1Click:Connect(function() AutoReadyTurn = not AutoReadyTurn; updateUI() end)
+AutoKeyTriggerB.MouseButton1Click:Connect(function() AutoKeyTurn = not AutoKeyTurn; updateUI() end)
+AfkBBtn.MouseButton1Click:Connect(function() AfkTurn = not AfkTurn; updateUI() end)
+EspB.MouseButton1Click:Connect(function() EspTurn = not EspTurn; updateUI() end)
+VoteBtn.MouseButton1Click:Connect(function() AutoVoteTurn = not AutoVoteTurn; updateUI() end)
+
+-- Эпичная логика выбора языка с анимацией взрыва невыбранного и полетом выбранного в центр меню
+local function selectLanguageAndStart(lang, chosenBtn, otherBtn)
+CurrentLang = lang
+langDropdownRef.Button.Text = lang
+updateUI()
+
+codeblock
+-- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
+TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+Size = UDim2.new(0, 0, 0, 0),
+Position = otherBtn.Position + UDim2.new(0, 75, 0, 35),
+BackgroundTransparency = 1
+}):Play()
+TS:Create(QuestionText, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+
+task.wait(0.2)
+
+-- Выбранный летит в самый центр экрана (где появится меню) и расширяется
+local centerPos = UDim2.new(0.5, -75, 0.5, -35)
+local moveTween = TS:Create(chosenBtn, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+Position = centerPos,
+Size = UDim2.new(0, 530, 0, 380)
+})
+moveTween:Play()
+
+TS:Create(chosenBtn, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+TS:Create(ImageFrame, TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
+
+moveTween.Completed:Wait()
+
+-- Плавное появление главного меню
+SplashOverlay:Destroy()
+Main.Visible = true
+Main.Size = UDim2.new(0, 0, 0, 0)
+Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+Size = UDim2.new(0, 530, 0, 380),
+Position = UDim2.new(0.5, -265, 0.5, -190)
+}):Play()
+end
+
+BlueBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("Русский", BlueBtn, RedBtn) end)
+RedBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("English", RedBtn, BlueBtn) end)
+
+local isOpen = true
+local lastPosition = Main.Position
+local isToggling = false
+
+local function toggleMain()
+if isToggling then return end
+isToggling = true
+isOpen = not isOpen
+
+codeblock
+if isOpen then
+Main.Visible = true
+OpenBtn.Visible = false
+
+codeblock
+local targetPos = lastPosition
+Main.Position = targetPos + UDim2.new(0, 0, 0, -250)
+Main.Size = UDim2.new(0, 10, 0, 10)
+
+TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+Position = targetPos,
+Size = UDim2.new(0, 530, 0, 380)
+}):Play()
+
+task.wait(0.35)
+isToggling = false
+else
+lastPosition = Main.Position
+local centerPos = lastPosition + UDim2.new(0, 265, 0, 190)
+
+codeblock
+local closeTween = TS:Create(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+Position = centerPos,
+Size = UDim2.new(0, 0, 0, 0)
+})
+closeTween:Play()
+closeTween.Completed:Wait()
+
+Main.Visible = false
+Main.Size = UDim2.new(0, 530, 0, 380)
+Main.Position = lastPosition
+OpenBtn.Visible = true
+isToggling = false
+end
+end
+
+CloseBtn.MouseButton1Click:Connect(toggleMain)
+OpenBtn.MouseButton1Click:Connect(toggleMain)
+
+UIS.InputBegan:Connect(function(i, p)
+if not p and i.KeyCode == OpenKey then
+toggleMain()
+end
+end)
+
+updateUI()
