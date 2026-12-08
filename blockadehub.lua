@@ -145,15 +145,11 @@ end
 local function makeDraggable(frame, parentFrame)
 local dragging = false
 local dragInput, dragStart, startPos
-
-codeblock
 frame.InputBegan:Connect(function(input)
 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 dragging = true
 dragStart = input.Position
 startPos = parentFrame.Position
-
-codeblock
 input.Changed:Connect(function()
 if input.UserInputState == Enum.UserInputState.End then
 dragging = false
@@ -172,12 +168,7 @@ UIS.InputChanged:Connect(function(input)
 if input == dragInput and dragging then
 local delta = input.Position - dragStart
 local viewport = workspace.CurrentCamera.ViewportSize
-
-codeblock
-local newX = startPos.X.Offset + delta.X
-local newY = startPos.Y.Offset + delta.Y
-
-codeblock
+newX = startPos.X.Offset + delta.X
 local maxX = viewport.X - parentFrame.AbsoluteSize.X
 local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
 
@@ -478,8 +469,6 @@ else
 activeThemeColor = Color3.fromRGB(0, 140, 220)
 activeThemeCyan = Color3.fromRGB(0, 210, 255)
 end
-
-codeblock
 Sep.BackgroundColor3 = activeThemeColor
 OpenStroke.Color = activeThemeCyan
 Logo.BackgroundColor3 = activeThemeColor
@@ -499,8 +488,6 @@ RunService.Heartbeat:Connect(function(dt)
 clock = clock + dt * 2
 local alpha = (math.sin(clock) + 1) / 2
 Sep.BackgroundColor3 = activeThemeColor:Lerp(activeThemeCyan, alpha)
-
-codeblock
 -- Логика автофарма
 if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
 local t = nil; local liv = workspace:FindFirstChild("Living")
@@ -512,8 +499,6 @@ break
 end
 end
 end
-
-codeblock
 if t and t:FindFirstChild("HumanoidRootPart") then
 if not WaitingForFarm then
 WaitingForFarm = true
@@ -578,8 +563,6 @@ page.ScrollingEnabled = true
 page.ScrollBarThickness = 2
 page.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
 table.insert(allScrollFrames, page)
-
-codeblock
 local list = Instance.new("UIListLayout", page)
 list.Padding = UDim.new(0, 8)
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -602,8 +585,6 @@ local function animateLiquidTo(targetButton, key)
 if currentActiveBtn == targetButton or isAnimating then return end
 isAnimating = true
 currentActiveBtn = targetButton
-
-codeblock
 for k, p in pairs(tabPages) do p.Visible = (k == key) end
 
 for _, btn in ipairs(tabs) do
@@ -645,8 +626,6 @@ tab.TextColor3 = (index == 1) and Color3.fromRGB(255, 255, 255) or Color3.fromRG
 tab.Font = Enum.Font.GothamSemibold
 tab.TextSize = 12
 tab.ZIndex = 7
-
-codeblock
 local posY = (index - 1) * 40
 tab.Position = UDim2.new(0, 0, 0, posY)
 
@@ -704,8 +683,6 @@ b.TextSize = 13
 b.ZIndex = 8
 b.TextXAlignment = Enum.TextXAlignment.Left
 b:SetAttribute("IsActive", false)
-
-codeblock
 table.insert(allStyledButtons, b)
 
 Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
@@ -763,8 +740,6 @@ btn.TextSize = 12
 btn.TextXAlignment = Enum.TextXAlignment.Left
 btn.ZIndex = 51
 Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-
-codeblock
 keyButtonsMap[keyName] = btn
 
 local function applyVisual()
@@ -826,8 +801,6 @@ local b = createStyledBtn(VoteModeContainer)
 voteButtonsMap[mode] = b
 local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
 b.Text = "🗳️ " .. localizedName
-
-codeblock
 b.MouseButton1Click:Connect(function()
 SelectedVoteMode = mode
 for _, obj in pairs(VoteModeContainer:GetChildren()) do
@@ -849,8 +822,6 @@ cont.Size = UDim2.new(1, -6, 0, 40)
 cont.BackgroundTransparency = 1
 cont.ZIndex = 8
 cont.LayoutOrder = orderIndex
-
-codeblock
 local lab = Instance.new("TextLabel", cont)
 lab.Size = UDim2.new(0.4, 0, 1, 0)
 lab.Position = UDim2.new(0, 12, 0, 0)
@@ -898,8 +869,6 @@ optBtn.Font = Enum.Font.GothamSemibold
 optBtn.TextSize = 12
 optBtn.ZIndex = 61
 Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
-
-codeblock
 optBtn.MouseButton1Click:Connect(function()
 TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
 task.wait(0.2)
@@ -987,8 +956,6 @@ langDropdownRef.Button.Text = "Русский"
 
 function updateUI()
 local L = Langs[CurrentLang] or Langs["English"]
-
-codeblock
 tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "English" and "Info" or "Инфо")
 tabButtonsList["tabFarm"].Text = L.FarmT
 tabButtonsList["tabVisuals"].Text = L.VisT
@@ -1065,8 +1032,6 @@ local function selectLanguageAndStart(lang, chosenBtn, otherBtn)
 CurrentLang = lang
 langDropdownRef.Button.Text = lang
 updateUI()
-
-codeblock
 -- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
 TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
 Size = UDim2.new(0, 0, 0, 0),
@@ -1113,13 +1078,10 @@ local function toggleMain()
 if isToggling then return end
 isToggling = true
 isOpen = not isOpen
-
-codeblock
 if isOpen then
 Main.Visible = true
 OpenBtn.Visible = false
 
-codeblock
 local targetPos = lastPosition
 Main.Position = targetPos + UDim2.new(0, 0, 0, -250)
 Main.Size = UDim2.new(0, 10, 0, 10)
@@ -1133,9 +1095,6 @@ task.wait(0.35)
 isToggling = false
 else
 lastPosition = Main.Position
-local centerPos = lastPosition + UDim2.new(0, 265, 0, 190)
-
-codeblock
 local closeTween = TS:Create(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 Position = centerPos,
 Size = UDim2.new(0, 0, 0, 0)
@@ -1161,4 +1120,3 @@ end
 end)
 
 updateUI()
-
