@@ -1,320 +1,3 @@
--- ========================================================
--- ⚙️ НАСТРОЙКИ СКРИПТА
--- ========================================================
-local HUB_NAME = "VaisHub"
-local HUB_VERSION = "v0.8 Beta"
-local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
-
--- ========================================================
--- 🌍 ПЕРЕВОДЫ И ЛОГИКА
--- ========================================================
-local VoteModesTranslated = {
-["Normal"] = {["Русский"]="Обычный", ["English"]="Normal", ["Українська"]="Звичайний", ["Español"]="Normal", ["Deutsch"]="Normal", ["Français"]="Normal", ["Türkçe"]="Normal"},
-["Hard"] = {["Русский"]="Сложный", ["English"]="Hard", ["Українська"]="Складний", ["Español"]="Difícil", ["Deutsch"]="Schwer", ["Français"]="Difficile", ["Türkçe"]="Zor"},
-["VeryHard"] = {["Русский"]="Очень сложный", ["English"]="Very Hard", ["Українська"]="Дуже складний", ["Español"]="Muy Difícil", ["Deutsch"]="Sehr Schwer", ["Français"]="Très Difficile", ["Türkçe"]="Çok Zor"},
-["Insane"] = {["Русский"]="Безумный", ["English"]="Insane", ["Українська"]="Божевільний", ["Español"]="Demencial", ["Deutsch"]="Verrückt", ["Français"]="Insensé", ["Türkçe"]="Deli"},
-["Nightmare"] = {["Русский"]="Кошмар", ["English"]="Nightmare", ["Українська"]="Кошмар", ["Español"]="Pesadilla", ["Deutsch"]="Alptraum", ["Français"]="Cauchemar", ["Türkçe"]="Kabus"},
-["BossRush"] = {["Русский"]="Босс Раш", ["English"]="Boss Rush", ["Українська"]="Бос Раш", ["Español"]="Boss Rush", ["Deutsch"]="Boss-Ansturm", ["Français"]="Boss Rush", ["Türkçe"]="Boss Akını"},
-["ThunderStorm"] = {["Русский"]="Гроза", ["English"]="Thunderstorm", ["Українська"]="Гроза", ["Español"]="Tormenta", ["Deutsch"]="Gewitter", ["Français"]="Orage", ["Türkçe"]="Fırtına"},
-["Zombie"] = {["Русский"]="Зомби", ["English"]="Zombie", ["Українська"]="Зомбі", ["Español"]="Zombi", ["Deutsch"]="Zombie", ["Français"]="Zombie", ["Türkçe"]="Zombie"},
-["ZombieV2"] = {["Русский"]="Зомби V2", ["English"]="Zombie V2", ["Українська"]="Зомбі V2", ["Español"]="Zombi V2", ["Deutsch"]="Zombie V2", ["Français"]="Zombie V2", ["Türkçe"]="Zombie V2"},
-["Christmas"] = {["Русский"]="Рождество", ["English"]="Christmas", ["Українська"]="Різдво", ["Español"]="Navidad", ["Deutsch"]="Weihnachten", ["Français"]="Noël", ["Türkçe"]="Noel"},
-["Hell"] = {["Русский"]="Ад", ["English"]="Ад", ["Українська"]="Пекло", ["Español"]="Infierno", ["Deutsch"]="Hölle", ["Français"]="Enfer", ["Türkçe"]="Cehennem"},
-["DarkDimension"] = {["Русский"]="Темное Измерение", ["English"]="Dark Dimension", ["Українська"]="Темний Вимір", ["Español"]="Dimensión Oscura", ["Deutsch"]="Dunkle Dimension", ["Français"]="Dimension Sombre", ["Türkçe"]="Karanlık Boyut"},
-["Astro"] = {["Русский"]="Астро", ["English"]="Astro", ["Українська"]="Астро", ["Español"]="Astro", ["Deutsch"]="Astro", ["Français"]="Astro", ["Türkçe"]="Astro"},
-["AstroV2"] = {["Русский"]="Астро V2", ["English"]="Astro V2", ["Українська"]="Астро V2", ["Español"]="Astro V2", ["Deutsch"]="Astro V2", ["Français"]="Astro V2", ["Türkçe"]="Astro V2"}
-}
-
-local Langs = {
-["Русский"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
-AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
-KeyPrefix = "  Клавиша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
-},
-["English"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
-AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
-SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
-KeyPrefix = "  Key: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
-},
-["Українська"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Візуали", SettT = "⚙️ Налаштування", VoteT = "🗳️ Голосування",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "УВІМКНУТИ ESP", Bind = "КЛВІША", Lang = "МОВА",
-AFK = "АНТИ-AFK", AReady = "АВТО ГОТОВНІСТЬ", AVote = "АВТО ГОЛОСУВАННЯ", KeySelector = "ВИБІР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "ШВИДКІСТЬ", ThemeText = "ТЕМА", AlphaText = "ПРОЗОРИСТЬ",
-KeyPrefix = "  Клавіша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Статус: Працює 🟢\n• Зменшено кд фарму, оновлено мову та додано клавішу C[cite: 2]\n\nДякуємо за використання!"
-},
-["Español"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuales", SettT = "⚙️ Ajustes", VoteT = "🗳️ Votación",
-AFarm = "AUTO FARM", AAtk = "AUTO ATAQUE", ESP = "ACTIVAR ESP", Bind = "TECLA", Lang = "IDIOMA",
-AFK = "ANTI-AFK", AReady = "AUTO LISTO", AVote = "AUTO VOTACIÓN", KeySelector = "SELECTOR DE TECLAS ▼", AutoKeyTrigger = "AUTO TECLA",
-SpeedText = "VELOCIDAD", ThemeText = "TEMA", AlphaText = "TRANSPARENCIA",
-KeyPrefix = "  Tecla: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Estado: Funcionando 🟢\n• Enfriamiento de granja reducido, idioma actualizado y tecla C agregada[cite: 2]\n\n¡Gracias por usarlo!"
-},
-["Deutsch"] = {
-FarmT = "⚔️ Farmen", VisT = "👁️ Visuelle", SettT = "⚙️ Einstellungen", VoteT = "🗳️ Abstimmung",
-AFarm = "AUTO FARM", AAtk = "AUTO ANGRIFF", ESP = "ESP AKTIVIEREN", Bind = "TASTE", Lang = "SPRACHE",
-AFK = "ANTI-AFK", AReady = "AUTO BEREIT", AVote = "AUTO ABSTIMMUNG", KeySelector = "TASTEN-AUSWAHL ▼", AutoKeyTrigger = "AUTO TASTE",
-SpeedText = "GESCHWINDIGKEIT", ThemeText = "THEMA", AlphaText = "TRANSPARENZ",
-KeyPrefix = "  Taste: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Läuft 🟢\n• Farm-Abklingzeit reduziert, Sprache aktualisiert und C-Taste hinzugefügt[cite: 2]\n\nDanke fürs Nutzen!"
-},
-["Français"] = {
-FarmT = "⚔️ Ferme", VisT = "👁️ Visuels", SettT = "⚙️ Réglages", VoteT = "🗳️ Vote",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTAQUE", ESP = "ACTIVER ESP", Bind = "TOUCHE", Lang = "LANGUE",
-AFK = "ANTI-AFK", AReady = "AUTO PRÊТ", AVote = "AUTO VOTE", KeySelector = "SÉLECTEUR DE TOUCHES ▼", AutoKeyTrigger = "AUTO TOUCHE",
-SpeedText = "VITESS", ThemeText = "THÈME", AlphaText = "TRANSPARENCE",
-KeyPrefix = "  Touche: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Statut: Actif 🟢\n• Recharge de ferme réduite, langue mise à jour et touche C ajoutée[cite: 2]\n\nMerci !"
-},
-["Türkçe"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Görseller", SettT = "⚙️ Ayarlar", VoteT = "🗳️ Oylama",
-AFarm = "OTO FARM", AAtk = "OTO SALDIRI", ESP = "ESP AÇ", Bind = "TUŞ ATAMASI", Lang = "DİL",
-AFK = "ANTI-AFK", AReady = "OTO HAZIR", AVote = "OTO OYLAMA", KeySelector = "TUŞ SEÇİCІ ▼", AutoKeyTrigger = "OTO TUŞ",
-SpeedText = "HIZ", ThemeText = "TEMA", AlphaText = "SAYDAMLIK",
-KeyPrefix = "  Tuş: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Durum: Çalışıyor 🟢\n• Farm bekleme süresi azaltıldı, dil güncellendi ve C tuşu eklendi[cite: 2]\n\nKullandığınız için teşekkürler!"
-}
-}
-
--- Сервисы Roblox
-local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
-local VIM = game:GetService("VirtualInputManager")
-local VU = game:GetService("VirtualUser")
-local RS = game:GetService("ReplicatedStorage")
-local CoolPlr = game.Players.LocalPlayer
-
--- Состояние логики
-local Turn, AttackTurn, EspTurn, AfkTurn, AutoReadyTurn, AutoVoteTurn, AutoKeyTurn = false, false, false, false, false, false, false
-local OpenKey = Enum.KeyCode.LeftAlt
-local CurrentLang = "Русский"
-local SelectedVoteMode = 0
-local SelectedSpeed = 16
-
--- Переменные автофарма (КД 0.2 секунды)
-local FarmDelay = 0.2
-local EnemyDetectedTime = 0
-local WaitingForFarm = false
-local AttackDebounce = false
-
-local SelectedKeys = {
-X = false, T = false, F = false, H = false, Y = false,
-G = false, v = false, B = false, Z = false, R = false,
-E = false, Q = false, U = false, C = false
-}
-
-local keyButtonsMap = {}
-
-if CoolPlr.PlayerGui:FindFirstChild("BlockadeHub_Final") then
-CoolPlr.PlayerGui.BlockadeHub_Final:Destroy()
-end
-
-local Gui = Instance.new("ScreenGui", CoolPlr.PlayerGui)
-Gui.Name = "BlockadeHub_Final"
-Gui.ResetOnSpawn = false
-Gui.IgnoreGuiInset = true
-Gui.DisplayOrder = 999999
-
-local function getAsset(url)
-local success, result = pcall(function()
-local filename = "blockade_splash.png"
-if isfile and isfile(filename) then
-return getcustomasset(filename)
-elseif writefile and getcustomasset then
-local data = game:HttpGet(url)
-if data then
-writefile(filename, data)
-return getcustomasset(filename)
-end
-end
-return "rbxassetid://13861514339"
-end)
-if success and result then return result end
-return "rbxassetid://13861514339"
-end
-
-local function makeDraggable(frame, parentFrame)
-local dragging = false
-local dragInput, dragStart, startPos
-
-codeblock
-frame.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-dragging = true
-dragStart = input.Position
-startPos = parentFrame.Position
-
-codeblock
-input.Changed:Connect(function()
-if input.UserInputState == Enum.UserInputState.End then
-dragging = false
-end
-end)
-end
-end)
-
-frame.InputChanged:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-dragInput = input
-end
-end)
-
-UIS.InputChanged:Connect(function(input)
-if input == dragInput and dragging then
-local delta = input.Position - dragStart
-local viewport = workspace.CurrentCamera.ViewportSize
-
-codeblock
-local newX = startPos.X.Offset + delta.X
-local newY = startPos.Y.Offset + delta.Y
-
-codeblock
-local maxX = viewport.X - parentFrame.AbsoluteSize.X
-local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
-
-newX = math.clamp(newX, 0, maxX)
-newY = math.clamp(newY, 0, maxY)
-
-parentFrame.Position = UDim2.new(0, newX, 0, newY)
-end
-end)
-end
-
-for _, v in pairs(getconnections(CoolPlr.Idled)) do v:Disable() end
-
-task.spawn(function()
-while task.wait(25) do
-if AfkTurn then
-pcall(function()
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-local cam = workspace.CurrentCamera
-VU:CaptureController()
-VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
-if hrp then
-local oldCF = hrp.CFrame
-hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
-task.wait(0.1)
-hrp.CFrame = oldCF
-end
-VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
-end)
-end
-end
-end)
-
-task.spawn(function()
-while true do
-task.wait(0.01)
-if AutoVoteTurn and SelectedVoteMode ~= 0 then
-pcall(function()
-local play = CoolPlr.PlayerGui:FindFirstChild("Play")
-if play and play.Main.Visible then
-local event = RS:FindFirstChild("Vote")
-if event then event:FireServer(SelectedVoteMode) end
-end
-end)
-end
-end
-end)
-
-local cachedZone = nil
-task.spawn(function()
-while true do
-task.wait(2)
-if AutoReadyTurn and (not cachedZone or not cachedZone:IsDescendantOf(workspace)) then
-cachedZone = nil
-local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
-local targetFolder = maps or workspace
-for _, v in pairs(targetFolder:GetChildren()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-if not cachedZone then
-for _, v in pairs(workspace:GetDescendants()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-end
-end
-end
-end)
-
-task.spawn(function()
-while true do
-task.wait(0.3)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) then
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-if hrp then
-if (cachedZone.Position - hrp.Position).Magnitude <= 150 then
-task.wait(5)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") then
-local currentHrp = CoolPlr.Character.HumanoidRootPart
-local angle = math.random() * math.pi * 2
-local offset = math.random() * 3
-currentHrp.CFrame = CFrame.new(cachedZone.Position + Vector3.new(math.cos(angle)*offset, 3, math.sin(angle)*offset))
-task.wait(4)
-end
-end
-end
-end
-end
-end)
-
-task.spawn(function()
-while true do
-task.wait(0.1)
-if AutoKeyTurn then
-for keyName, isEnabled in pairs(SelectedKeys) do
-if isEnabled then
-pcall(function()
-local keyCode = Enum.KeyCode[keyName:upper()]
-VIM:SendKeyEvent(true, keyCode, false, game)
-task.wait(0.02)
-VIM:SendKeyEvent(false, keyCode, false, game)
-end)
-end
-end
-end
-end
-end)
-
-local function applyESP(model)
-if not model:FindFirstChild("EspHighlight") then
-local hl = Instance.new("Highlight")
-hl.Name = "EspHighlight"; hl.Parent = model
-hl.FillColor = Color3.fromRGB(255, 0, 0); hl.OutlineColor = Color3.new(1, 1, 1)
-hl.FillTransparency = 0.5; hl.OutlineTransparency = 0; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-end
-end
-
-task.spawn(function()
-while task.wait(1) do
-if EspTurn then
-for _, obj in pairs(workspace:GetDescendants()) do
-if obj:IsA("Model") and obj.Name:lower():find("skibidi") then
-applyESP(obj)
-end
-end
-else
-for _, obj in pairs(workspace:GetDescendants()) do
-local hl = obj:FindFirstChild("EspHighlight")
-if hl then hl:Destroy() end
-end
-end
-end
-end)
-
 -- Экран выбора языка с эпичной анимацией взрыва/раширения
 local SplashOverlay = Instance.new("Frame", Gui)
 SplashOverlay.Size = UDim2.new(1, 0, 1, 0)
@@ -479,7 +162,6 @@ activeThemeColor = Color3.fromRGB(0, 140, 220)
 activeThemeCyan = Color3.fromRGB(0, 210, 255)
 end
 
-codeblock
 Sep.BackgroundColor3 = activeThemeColor
 OpenStroke.Color = activeThemeCyan
 Logo.BackgroundColor3 = activeThemeColor
@@ -500,7 +182,6 @@ clock = clock + dt * 2
 local alpha = (math.sin(clock) + 1) / 2
 Sep.BackgroundColor3 = activeThemeColor:Lerp(activeThemeCyan, alpha)
 
-codeblock
 -- Логика автофарма
 if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
 local t = nil; local liv = workspace:FindFirstChild("Living")
@@ -513,7 +194,6 @@ end
 end
 end
 
-codeblock
 if t and t:FindFirstChild("HumanoidRootPart") then
 if not WaitingForFarm then
 WaitingForFarm = true
@@ -579,7 +259,6 @@ page.ScrollBarThickness = 2
 page.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
 table.insert(allScrollFrames, page)
 
-codeblock
 local list = Instance.new("UIListLayout", page)
 list.Padding = UDim.new(0, 8)
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -603,7 +282,6 @@ if currentActiveBtn == targetButton or isAnimating then return end
 isAnimating = true
 currentActiveBtn = targetButton
 
-codeblock
 for k, p in pairs(tabPages) do p.Visible = (k == key) end
 
 for _, btn in ipairs(tabs) do
@@ -646,7 +324,6 @@ tab.Font = Enum.Font.GothamSemibold
 tab.TextSize = 12
 tab.ZIndex = 7
 
-codeblock
 local posY = (index - 1) * 40
 tab.Position = UDim2.new(0, 0, 0, posY)
 
@@ -705,7 +382,6 @@ b.ZIndex = 8
 b.TextXAlignment = Enum.TextXAlignment.Left
 b:SetAttribute("IsActive", false)
 
-codeblock
 table.insert(allStyledButtons, b)
 
 Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
@@ -764,7 +440,6 @@ btn.TextXAlignment = Enum.TextXAlignment.Left
 btn.ZIndex = 51
 Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
-codeblock
 keyButtonsMap[keyName] = btn
 
 local function applyVisual()
@@ -827,7 +502,6 @@ voteButtonsMap[mode] = b
 local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
 b.Text = "🗳️ " .. localizedName
 
-codeblock
 b.MouseButton1Click:Connect(function()
 SelectedVoteMode = mode
 for _, obj in pairs(VoteModeContainer:GetChildren()) do
@@ -850,7 +524,6 @@ cont.BackgroundTransparency = 1
 cont.ZIndex = 8
 cont.LayoutOrder = orderIndex
 
-codeblock
 local lab = Instance.new("TextLabel", cont)
 lab.Size = UDim2.new(0.4, 0, 1, 0)
 lab.Position = UDim2.new(0, 12, 0, 0)
@@ -899,7 +572,6 @@ optBtn.TextSize = 12
 optBtn.ZIndex = 61
 Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
 
-codeblock
 optBtn.MouseButton1Click:Connect(function()
 TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
 task.wait(0.2)
@@ -988,7 +660,6 @@ langDropdownRef.Button.Text = "Русский"
 function updateUI()
 local L = Langs[CurrentLang] or Langs["English"]
 
-codeblock
 tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "English" and "Info" or "Инфо")
 tabButtonsList["tabFarm"].Text = L.FarmT
 tabButtonsList["tabVisuals"].Text = L.VisT
@@ -1066,7 +737,6 @@ CurrentLang = lang
 langDropdownRef.Button.Text = lang
 updateUI()
 
-codeblock
 -- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
 TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
 Size = UDim2.new(0, 0, 0, 0),
@@ -1114,12 +784,10 @@ if isToggling then return end
 isToggling = true
 isOpen = not isOpen
 
-codeblock
 if isOpen then
 Main.Visible = true
 OpenBtn.Visible = false
 
-codeblock
 local targetPos = lastPosition
 Main.Position = targetPos + UDim2.new(0, 0, 0, -250)
 Main.Size = UDim2.new(0, 10, 0, 10)
@@ -1135,7 +803,6 @@ else
 lastPosition = Main.Position
 local centerPos = lastPosition + UDim2.new(0, 265, 0, 190)
 
-codeblock
 local closeTween = TS:Create(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 Position = centerPos,
 Size = UDim2.new(0, 0, 0, 0)
