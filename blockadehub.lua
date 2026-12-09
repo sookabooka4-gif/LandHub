@@ -260,25 +260,23 @@ local function makeDraggable(frame, parentFrame)
             end)
 
             task.spawn(function()
-                while true do
-                    task.wait(0.1)
-                    if AutoKeyTurn then
-                        for keyName, isEnabled in pairs(SelectedKeys) do
-                            if isEnabled then
-                                pcall(function()
-                                    local keyCode = Enum.KeyCode[keyName:upper()]
-                                    VIM:SendKeyEvent(true, keyCode, false, game)
-                                    task.wait(0.02)
-                                    VIM:SendKeyEvent(false, keyCode, false, game)
-                                end)
-                            end
-                        end
-                    end
+    while true do
+        task.wait(0.1)
+        if AutoKeyTurn then
+            for keyName, isEnabled in pairs(SelectedKeys) do
+                if isEnabled then
+                    pcall(function()
+                        local keyCode = Enum.KeyCode[keyName:upper()]
+                        VIM:SendKeyEvent(true, keyCode, false, game)
+                        task.wait(0.02)
+                        VIM:SendKeyEvent(false, keyCode, false, game)
+                    end)
                 end
             end
         end
-    end)
-end
+    end
+end)
+
 
 local function applyESP(model)
     if not model:FindFirstChild("EspHighlight") then
