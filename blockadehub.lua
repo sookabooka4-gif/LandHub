@@ -137,17 +137,41 @@ local newY = startPos.Y.Offset + delta.Y
 local maxX = viewport.X - parentFrame.AbsoluteSize.X
 local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
 
-newX = math.clamp(newX, 0, maxX)
-newY = math.clamp(newY, 0, maxY)
+-- Логика автофарма
+if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
+    local t = nil; local liv = workspace:FindFirstChild("Living")
+    if liv then
+        for _, m in pairs(liv:GetChildren()) do
+            if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then
+                t = m
+                break
+            end
+        end
+    end
 
-parentFrame.Position = UDim2.new(0, newX, 0, newY)
+    if t and t:FindFirstChild("HumanoidRootPart") then
+        if not WaitingForFarm then
+            WaitingForFarm = true
+            EnemyDetectedTime = tick()
+        end
+        if tick() - EnemyDetectedTime >= FarmDelay then
+            CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
+        end
+    else
+        WaitingForFarm = false
+    end
+else
+    WaitingForFarm = false
 end
-end)
+
+if AttackTurn and not AttackDebounce then
+    AttackDebounce = true
+    VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+    task.wait(0.05)
+    VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+    task.delay(0.5, function() AttackDebounce = false end)
 end
 
-for _, v in pairs(getconnections(CoolPlr.Idled)) do v:Disable() end
-
-task.spawn(function()
 while task.wait(25) do
 if AfkTurn then
 pcall(function()
