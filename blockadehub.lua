@@ -1050,8 +1050,8 @@ task.wait(0.2)
 -- Выбранный летит в самый центр экрана (где появится меню) и расширяется
 local centerPos = UDim2.new(0.5, -75, 0.5, -35)
 local moveTween = TS:Create(chosenBtn, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-Position = centerPos,
-Size = UDim2.new(0, 530, 0, 380)
+    Position = centerPos,
+    Size = UDim2.new(0, 530, 0, 380)
 })
 moveTween:Play()
 
@@ -1067,6 +1067,6 @@ Main.Size = UDim2.new(0, 0, 0, 0)
 Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Size = UDim2.new(0, 530, 0, 380),
-Position = UDim2.new(0.5, -265, 0.5, -190)
+    Size = UDim2.new(0, 530, 0, 380),
+    Position = UDim2.new(0.5, -265, 0.5, -190)
 }):Play()
