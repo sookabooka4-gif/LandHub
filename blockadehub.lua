@@ -9,39 +9,39 @@ local IMAGE_URL = "https://i.imgur.com/8Q3z4Y4.png"
 -- 🌍 ПЕРЕВОДЫ И ЛОГИКА
 -- ========================================================
 local VoteModesTranslated = {
-["Normal"] = {["ru"]="Обычный", ["en"]="Normal"},
-["Hard"] = {["ru"]="Сложный", ["en"]="Hard"},
-["VeryHard"] = {["ru"]="Очень сложный", ["en"]="Very Hard"},
-["Insane"] = {["ru"]="Безумный", ["en"]="Insane"},
-["Nightmare"] = {["ru"]="Кошмар", ["en"]="Nightmare"},
-["BossRush"] = {["ru"]="Босс Раш", ["en"]="Boss Rush"},
-["ThunderStorm"] = {["ru"]="Гроза", ["en"]="Thunderstorm"},
-["Zombie"] = {["ru"]="Зомби", ["en"]="Zombie"},
-["ZombieV2"] = {["ru"]="Зомби V2", ["en"]="Zombie V2"},
-["Christmas"] = {["ru"]="Рождество", ["en"]="Christmas"},
-["Hell"] = {["ru"]="Ад", ["en"]="Hell"},
-["DarkDimension"] = {["ru"]="Темное Измерение", ["en"]="Dark Dimension"},
-["Astro"] = {["ru"]="Астро", ["en"]="Astro"},
-["AstroV2"] = {["ru"]="Астро V2", ["en"]="Astro V2"}
+    ["Normal"] = {["ru"]="Обычный", ["en"]="Normal"},
+    ["Hard"] = {["ru"]="Сложный", ["en"]="Hard"},
+    ["VeryHard"] = {["ru"]="Очень сложный", ["en"]="Very Hard"},
+    ["Insane"] = {["ru"]="Безумный", ["en"]="Insane"},
+    ["Nightmare"] = {["ru"]="Кошмар", ["en"]="Nightmare"},
+    ["BossRush"] = {["ru"]="Босс Раш", ["en"]="Boss Rush"},
+    ["ThunderStorm"] = {["ru"]="Гроза", ["en"]="Thunderstorm"},
+    ["Zombie"] = {["ru"]="Зомби", ["en"]="Zombie"},
+    ["ZombieV2"] = {["ru"]="Зомби V2", ["en"]="Zombie V2"},
+    ["Christmas"] = {["ru"]="Рождество", ["en"]="Christmas"},
+    ["Hell"] = {["ru"]="Ад", ["en"]="Hell"},
+    ["DarkDimension"] = {["ru"]="Темное Измерение", ["en"]="Dark Dimension"},
+    ["Astro"] = {["ru"]="Астро", ["en"]="Astro"},
+    ["AstroV2"] = {["ru"]="Астро V2", ["en"]="Astro V2"}
 }
 
 local Langs = {
-["ru"] = {
-FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
-AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
-AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
-SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
-KeyPrefix = "  Клавиша: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
-},
-["en"] = {
-FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
-AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
-AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
-SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
-KeyPrefix = "  Key: [",
-infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
-}
+    ["ru"] = {
+        FarmT = "⚔️ Фарм", VisT = "👁️ Визуалы", SettT = "⚙️ Настройки", VoteT = "🗳️ Голосование",
+        AFarm = "АВТО ФАРМ", AAtk = "АВТО АТАКА", ESP = "ВКЛЮЧИТЬ ESP", Bind = "КЛАВИША", Lang = "ЯЗЫК",
+        AFK = "АНТИ-АФК", AReady = "АВТО ГОТОВНОСТЬ", AVote = "АВТО ГОЛОСОВАНИЕ", KeySelector = "ВЫБОР КНОПОК ▼", AutoKeyTrigger = "АВТО КНОПКА",
+        SpeedText = "СКОРОСТЬ", ThemeText = "ТЕМА МЕНЮ", AlphaText = "ПРОЗРАЧНОСТЬ",
+        KeyPrefix = "  Клавиша: [",
+        infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Состояние: Работает 🟢\n• Было уменьшено кд фарма обновлен язык и добавлена клавиша C[cite: 2]\n\nСпасибо за использование!"
+    },
+    ["en"] = {
+        FarmT = "⚔️ Farm", VisT = "👁️ Visuals", SettT = "⚙️ Settings", VoteT = "🗳️ Voting",
+        AFarm = "AUTO FARM", AAtk = "AUTO ATTACK", ESP = "ENABLE ESP", Bind = "KEYBIND", Lang = "LANGUAGE",
+        AFK = "ANTI-AFK", AReady = "AUTO READY", AVote = "AUTO VOTE", KeySelector = "KEY SELECTOR ▼", AutoKeyTrigger = "AUTO KEY",
+        SpeedText = "SPEED", ThemeText = "THEME", AlphaText = "TRANSPARENCY",
+        KeyPrefix = "  Key: [",
+        infoText = "⚡ " .. HUB_NAME .. " (" .. HUB_VERSION .. ")\n\n• Status: Working 🟢\n• Farm cooldown reduced, language updated, and C key added[cite: 2]\n\nThank you for using!"
+    }
 }
 
 -- Сервисы Roblox
@@ -67,15 +67,15 @@ local WaitingForFarm = false
 local AttackDebounce = false
 
 local SelectedKeys = {
-X = false, T = false, F = false, H = false, Y = false,
-G = false, v = false, B = false, Z = false, R = false,
-E = false, Q = false, U = false, C = false
+    X = false, T = false, F = false, H = false, Y = false,
+    G = false, v = false, B = false, Z = false, R = false,
+    E = false, Q = false, U = false, C = false
 }
 
 local keyButtonsMap = {}
 
 if CoolPlr.PlayerGui:FindFirstChild("BlockadeHub_Final") then
-CoolPlr.PlayerGui.BlockadeHub_Final:Destroy()
+    CoolPlr.PlayerGui.BlockadeHub_Final:Destroy()
 end
 
 local Gui = Instance.new("ScreenGui", CoolPlr.PlayerGui)
@@ -85,222 +85,225 @@ Gui.IgnoreGuiInset = true
 Gui.DisplayOrder = 999999
 
 local function getAsset(url)
-local success, result = pcall(function()
-local filename = "blockade_splash.png"
-if isfile and isfile(filename) then
-return getcustomasset(filename)
-elseif writefile and getcustomasset then
-local data = game:HttpGet(url)
-if data then
-writefile(filename, data)
-return getcustomasset(filename)
-end
-end
-return "rbxassetid://13861514339"
-end)
-if success and result then return result end
-return "rbxassetid://13861514339"
+    local success, result = pcall(function()
+        local filename = "blockade_splash.png"
+        if isfile and isfile(filename) then
+            return getcustomasset(filename)
+        elseif writefile and getcustomasset then
+            local data = game:HttpGet(url)
+            if data then
+                writefile(filename, data)
+                return getcustomasset(filename)
+            end
+        end
+        return "rbxassetid://13861514339"
+    end)
+    if success and result then return result end
+    return "rbxassetid://13861514339"
 end
 
 local function makeDraggable(frame, parentFrame)
-local dragging = false
-local dragInput, dragStart, startPos
+    local dragging = false
+    local dragInput, dragStart, startPos
 
-frame.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-dragging = true
-dragStart = input.Position
-startPos = parentFrame.Position
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = parentFrame.Position
 
-input.Changed:Connect(function()
-if input.UserInputState == Enum.UserInputState.End then
-dragging = false
-end
-end)
-end
-end)
-
-frame.InputChanged:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-dragInput = input
-end
-end)
-
-UIS.InputChanged:Connect(function(input)
-if input == dragInput and dragging then
-local delta = input.Position - dragStart
-local viewport = workspace.CurrentCamera.ViewportSize
-
-local newX = startPos.X.Offset + delta.X
-local newY = startPos.Y.Offset + delta.Y
-
-local maxX = viewport.X - parentFrame.AbsoluteSize.X
-local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
-
--- Логика автофарма
-if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
-    local t = nil; local liv = workspace:FindFirstChild("Living")
-    if liv then
-        for _, m in pairs(liv:GetChildren()) do
-            if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then
-                t = m
-                break
-            end
-        end
-    end
-
-    if t and t:FindFirstChild("HumanoidRootPart") then
-        if not WaitingForFarm then
-            WaitingForFarm = true
-            EnemyDetectedTime = tick()
-        end
-        if tick() - EnemyDetectedTime >= FarmDelay then
-            CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
-        end
-    else
-        WaitingForFarm = false
-    end
-else
-    WaitingForFarm = false
-end
-
-local AttackDebounce = false
-local AfkTurn = true -- Убедитесь, что это определено где-то в коде
-local AutoVoteTurn = true -- Убедитесь, что это определено где-то в коде
-local SelectedVoteMode = 1 -- Убедитесь, что это определено где-то в коде
-local CoolPlr = game.Players.LocalPlayer -- Убедитесь, что это определено где-то в коде
-local VIM = game:GetService("VirtualInputManager")
-local VU = game:GetService("UserInputService")
-local RS = game:GetService("ReplicatedStorage")
-
-if AttackTurn and not AttackDebounce then
-    AttackDebounce = true
-    VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-    task.wait(0.05)
-    VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-    task.delay(0.5, function() AttackDebounce = false end)
-end
-
-while task.wait(25) do
-    if AfkTurn then
-        pcall(function()
-            local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-            local cam = workspace.CurrentCamera
-            VU:CaptureController()
-            VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
-            if hrp then
-                local oldCF = hrp.CFrame
-                hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
-                task.wait(0.1)
-                hrp.CFrame = oldCF
-            end
-            VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
-        end)
-    end
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.01)
-        if AutoVoteTurn and SelectedVoteMode ~= 0 then
-            pcall(function()
-                local play = CoolPlr.PlayerGui:FindFirstChild("Play")
-                if play and play.Main.Visible then
-                    local event = RS:FindFirstChild("Vote")
-                    if event then event:FireServer(SelectedVoteMode) end
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
                 end
             end)
         end
-    end
-end)
+    end)
 
-local cachedZone = nil
-task.spawn(function()
-while true do
-task.wait(2)
-if AutoReadyTurn and (not cachedZone or not cachedZone:IsDescendantOf(workspace)) then
-cachedZone = nil
-local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
-local targetFolder = maps or workspace
-for _, v in pairs(targetFolder:GetChildren()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-if not cachedZone then
-for _, v in pairs(workspace:GetDescendants()) do
-if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
-cachedZone = v; break
-end
-end
-end
-end
-end
-end)
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
 
-task.spawn(function()
-while true do
-task.wait(0.3)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) then
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-if hrp then
-if (cachedZone.Position - hrp.Position).Magnitude <= 150 then
-task.wait(5)
-if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") then
-local currentHrp = CoolPlr.Character.HumanoidRootPart
-local angle = math.random() * math.pi * 2
-local offset = math.random() * 3
-currentHrp.CFrame = CFrame.new(cachedZone.Position + Vector3.new(math.cos(angle)*offset, 3, math.sin(angle)*offset))
-task.wait(4)
-end
-end
-end
-end
-end
-end)
+    UIS.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            local viewport = workspace.CurrentCamera.ViewportSize
 
-task.spawn(function()
-while true do
-task.wait(0.1)
-if AutoKeyTurn then
-for keyName, isEnabled in pairs(SelectedKeys) do
-if isEnabled then
-pcall(function()
-local keyCode = Enum.KeyCode[keyName:upper()]
-VIM:SendKeyEvent(true, keyCode, false, game)
-task.wait(0.02)
-VIM:SendKeyEvent(false, keyCode, false, game)
-end)
+            local newX = startPos.X.Offset + delta.X
+            local newY = startPos.Y.Offset + delta.Y
+
+            local maxX = viewport.X - parentFrame.AbsoluteSize.X
+            local maxY = viewport.Y - parentFrame.AbsoluteSize.Y
+
+            -- Логика автофарма
+            if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
+                local t = nil; local liv = workspace:FindFirstChild("Living")
+                if liv then
+                    for _, m in pairs(liv:GetChildren()) do
+                        if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then
+                            t = m
+                            break
+                        end
+                    end
+                end
+
+                if t and t:FindFirstChild("HumanoidRootPart") then
+                    if not WaitingForFarm then
+                        WaitingForFarm = true
+                        EnemyDetectedTime = tick()
+                    end
+                    if tick() - EnemyDetectedTime >= FarmDelay then
+                        CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
+                    end
+                else
+                    WaitingForFarm = false
+                end
+            else
+                WaitingForFarm = false
+            end
+
+            local AttackDebounce = false
+            local AfkTurn = true -- Убедитесь, что это определено где-то в коде
+            local AutoVoteTurn = true -- Убедитесь, что это определено где-то в коде
+            local SelectedVoteMode = 1 -- Убедитесь, что это определено где-то в коде
+            local CoolPlr = game.Players.LocalPlayer -- Убедитесь, что это определено где-то в коде
+            local VIM = game:GetService("VirtualInputManager")
+            local VU = game:GetService("UserInputService")
+            local RS = game:GetService("ReplicatedStorage")
+
+            if AttackTurn and not AttackDebounce then
+                AttackDebounce = true
+                VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                task.wait(0.05)
+                VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                task.delay(0.5, function() AttackDebounce = false end)
+            end
+
+            while task.wait(25) do
+                if AfkTurn then
+                    pcall(function()
+                        local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
+                        local cam = workspace.CurrentCamera
+                        VU:CaptureController()
+                        VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
+                        if hrp then
+                            local oldCF = hrp.CFrame
+                            hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
+                            task.wait(0.1)
+                            hrp.CFrame = oldCF
+                        end
+                        VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
+                    end)
+                end
+            end
+
+            task.spawn(function()
+                while true do
+                    task.wait(0.01)
+                    if AutoVoteTurn and SelectedVoteMode ~= 0 then
+                        pcall(function()
+                            local play = CoolPlr.PlayerGui:FindFirstChild("Play")
+                            if play and play.Main.Visible then
+                                local event = RS:FindFirstChild("Vote")
+                                if event then event:FireServer(SelectedVoteMode) end
+                            end
+                        end)
+                    end
+                end
+            end)
+
+            local cachedZone = nil
+            task.spawn(function()
+                while true do
+                    task.wait(2)
+                    if AutoReadyTurn and (not cachedZone or not cachedZone:IsDescendantOf(workspace)) then
+                        cachedZone = nil
+                        local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
+                        local targetFolder = maps or workspace
+                        for _, v in pairs(targetFolder:GetChildren()) do
+                            if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+                                cachedZone = v; break
+                            end
+                        end
+                        if not cachedZone then
+                            for _, v in pairs(workspace:GetDescendants()) do
+                                if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+                                    cachedZone = v; break
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+
+            task.spawn(function()
+                while true do
+                    task.wait(0.3)
+                    if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) then
+                        local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp then
+                            if (cachedZone.Position - hrp.Position).Magnitude <= 150 then
+                                task.wait(5)
+                                if AutoReadyTurn and cachedZone and cachedZone:IsDescendantOf(workspace) and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") then
+                                    local currentHrp = CoolPlr.Character.HumanoidRootPart
+                                    local angle = math.random() * math.pi * 2
+                                    local offset = math.random() * 3
+                                    currentHrp.CFrame = CFrame.new(cachedZone.Position + Vector3.new(math.cos(angle)*offset, 3, math.sin(angle)*offset))
+                                    task.wait(4)
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+
+            task.spawn(function()
+                while true do
+                    task.wait(0.1)
+                    if AutoKeyTurn then
+                        for keyName, isEnabled in pairs(SelectedKeys) do
+                            if isEnabled then
+                                pcall(function()
+                                    local keyCode = Enum.KeyCode[keyName:upper()]
+                                    VIM:SendKeyEvent(true, keyCode, false, game)
+                                    task.wait(0.02)
+                                    VIM:SendKeyEvent(false, keyCode, false, game)
+                                end)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
 end
-end
-end
-end
-end)
 
 local function applyESP(model)
-if not model:FindFirstChild("EspHighlight") then
-local hl = Instance.new("Highlight")
-hl.Name = "EspHighlight"; hl.Parent = model
-hl.FillColor = Color3.fromRGB(255, 0, 0); hl.OutlineColor = Color3.new(1, 1, 1)
-hl.FillTransparency = 0.5; hl.OutlineTransparency = 0; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-end
+    if not model:FindFirstChild("EspHighlight") then
+        local hl = Instance.new("Highlight")
+        hl.Name = "EspHighlight"; hl.Parent = model
+        hl.FillColor = Color3.fromRGB(255, 0, 0); hl.OutlineColor = Color3.new(1, 1, 1)
+        hl.FillTransparency = 0.5; hl.OutlineTransparency = 0; hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    end
 end
 
 task.spawn(function()
-while task.wait(1) do
-if EspTurn then
-for _, obj in pairs(workspace:GetDescendants()) do
-if obj:IsA("Model") and obj.Name:lower():find("skibidi") then
-applyESP(obj)
-end
-end
-else
-for _, obj in pairs(workspace:GetDescendants()) do
-local hl = obj:FindFirstChild("EspHighlight")
-if hl then hl:Destroy() end
-end
-end
-end
+    while task.wait(1) do
+        if EspTurn then
+            for _, obj in pairs(workspace:GetDescendants()) do
+                if obj:IsA("Model") and obj.Name:lower():find("skibidi") then
+                    applyESP(obj)
+                end
+            end
+        else
+            for _, obj in pairs(workspace:GetDescendants()) do
+                local hl = obj:FindFirstChild("EspHighlight")
+                if hl then hl:Destroy() end
+            end
+        end
+    end
 end)
 
 -- Экран выбора языка с эпичной анимацией взрыва/раширения
@@ -376,9 +379,9 @@ makeDraggable(Main, Main)
 
 local MainGradient = Instance.new("UIGradient", Main)
 MainGradient.Color = ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 22, 32)),
-ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 15, 20)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 11, 14))
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 22, 32)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 15, 20)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 11, 14))
 })
 MainGradient.Rotation = 60
 
@@ -456,71 +459,71 @@ local allStyledStrokes = {}
 local allScrollFrames = {}
 
 local function updateThemeColors()
-if CurrentTheme == "Зеленая" then
-activeThemeColor = Color3.fromRGB(0, 180, 80)
-activeThemeCyan = Color3.fromRGB(50, 255, 120)
-elseif CurrentTheme == "Фиолетовая" then
-activeThemeColor = Color3.fromRGB(130, 40, 220)
-activeThemeCyan = Color3.fromRGB(190, 100, 255)
-else
-activeThemeColor = Color3.fromRGB(0, 140, 220)
-activeThemeCyan = Color3.fromRGB(0, 210, 255)
-end
+    if CurrentTheme == "Зеленая" then
+        activeThemeColor = Color3.fromRGB(0, 180, 80)
+        activeThemeCyan = Color3.fromRGB(50, 255, 120)
+    elseif CurrentTheme == "Фиолетовая" then
+        activeThemeColor = Color3.fromRGB(130, 40, 220)
+        activeThemeCyan = Color3.fromRGB(190, 100, 255)
+    else
+        activeThemeColor = Color3.fromRGB(0, 140, 220)
+        activeThemeCyan = Color3.fromRGB(0, 210, 255)
+    end
 
-Sep.BackgroundColor3 = activeThemeColor
-OpenStroke.Color = activeThemeCyan
-Logo.BackgroundColor3 = activeThemeColor
+    Sep.BackgroundColor3 = activeThemeColor
+    OpenStroke.Color = activeThemeCyan
+    Logo.BackgroundColor3 = activeThemeColor
 
-if ActiveTabIndicatorRef then ActiveTabIndicatorRef.BackgroundColor3 = activeThemeColor end
-if IndicatorStrokeRef then IndicatorStrokeRef.Color = activeThemeCyan end
-if InfoStrokeGlobalRef then InfoStrokeGlobalRef.Color = activeThemeCyan end
+    if ActiveTabIndicatorRef then ActiveTabIndicatorRef.BackgroundColor3 = activeThemeColor end
+    if IndicatorStrokeRef then IndicatorStrokeRef.Color = activeThemeCyan end
+    if InfoStrokeGlobalRef then InfoStrokeGlobalRef.Color = activeThemeCyan end
 
-for _, scroll in ipairs(allScrollFrames) do scroll.ScrollBarImageColor3 = activeThemeCyan end
-for _, btn in ipairs(allStyledButtons) do
-if btn:GetAttribute("IsActive") then btn.BackgroundColor3 = activeThemeColor end
-end
+    for _, scroll in ipairs(allScrollFrames) do scroll.ScrollBarImageColor3 = activeThemeCyan end
+    for _, btn in ipairs(allStyledButtons) do
+        if btn:GetAttribute("IsActive") then btn.BackgroundColor3 = activeThemeColor end
+    end
 end
 
 local clock = 0
 RunService.Heartbeat:Connect(function(dt)
-clock = clock + dt * 2
-local alpha = (math.sin(clock) + 1) / 2
-Sep.BackgroundColor3 = activeThemeColor:Lerp(activeThemeCyan, alpha)
+    clock = clock + dt * 2
+    local alpha = (math.sin(clock) + 1) / 2
+    Sep.BackgroundColor3 = activeThemeColor:Lerp(activeThemeCyan, alpha)
 
--- Логика автофарма
-if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
-local t = nil; local liv = workspace:FindFirstChild("Living")
-if liv then
-for _, m in pairs(liv:GetChildren()) do
-if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then
-t = m
-break
-end
-end
-end
+    -- Логика автофарма
+    if Turn and CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart") and CoolPlr.Character:FindFirstChildOfClass("Humanoid") and CoolPlr.Character.Humanoid.Health > 0 then
+        local t = nil; local liv = workspace:FindFirstChild("Living")
+        if liv then
+            for _, m in pairs(liv:GetChildren()) do
+                if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then
+                    t = m
+                    break
+                end
+            end
+        end
 
-if t and t:FindFirstChild("HumanoidRootPart") then
-if not WaitingForFarm then
-WaitingForFarm = true
-EnemyDetectedTime = tick()
-end
-if tick() - EnemyDetectedTime >= FarmDelay then
-CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
-end
-else
-WaitingForFarm = false
-end
-else
-WaitingForFarm = false
-end
+        if t and t:FindFirstChild("HumanoidRootPart") then
+            if not WaitingForFarm then
+                WaitingForFarm = true
+                EnemyDetectedTime = tick()
+            end
+            if tick() - EnemyDetectedTime >= FarmDelay then
+                CoolPlr.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
+            end
+        else
+            WaitingForFarm = false
+        end
+    else
+        WaitingForFarm = false
+    end
 
-if AttackTurn and not AttackDebounce then
-AttackDebounce = true
-VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-task.wait(0.05)
-VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-task.delay(0.5, function() AttackDebounce = false end)
-end
+    if AttackTurn and not AttackDebounce then
+        AttackDebounce = true
+        VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+        task.wait(0.05)
+        VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        task.delay(0.5, function() AttackDebounce = false end)
+    end
 end)
 
 local Sidebar = Instance.new("Frame", Main)
@@ -558,93 +561,93 @@ local currentActiveBtn = nil
 local isAnimating = false
 
 local function createPage(key, isSettings)
-local page = Instance.new("ScrollingFrame", ContentFolder)
-page.ScrollingEnabled = true
-page.ScrollBarThickness = 2
-page.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-table.insert(allScrollFrames, page)
+    local page = Instance.new("ScrollingFrame", ContentFolder)
+    page.ScrollingEnabled = true
+    page.ScrollBarThickness = 2
+    page.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
+    table.insert(allScrollFrames, page)
 
-local list = Instance.new("UIListLayout", page)
-list.Padding = UDim.new(0, 8)
-list.SortOrder = Enum.SortOrder.LayoutOrder
+    local list = Instance.new("UIListLayout", page)
+    list.Padding = UDim.new(0, 8)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
 
-list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-page.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 40)
-end)
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 40)
+    end)
 
-page.Size = UDim2.new(1, 0, 1, 0)
-page.BackgroundTransparency = 1
-page.Visible = false
-page.ClipsDescendants = false
-page.ZIndex = 6
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.ClipsDescendants = false
+    page.ZIndex = 6
 
-tabPages[key] = page
-return page
+    tabPages[key] = page
+    return page
 end
 
 local function animateLiquidTo(targetButton, key)
-if currentActiveBtn == targetButton or isAnimating then return end
-isAnimating = true
-currentActiveBtn = targetButton
+    if currentActiveBtn == targetButton or isAnimating then return end
+    isAnimating = true
+    currentActiveBtn = targetButton
 
-for k, p in pairs(tabPages) do p.Visible = (k == key) end
+    for k, p in pairs(tabPages) do p.Visible = (k == key) end
 
-for _, btn in ipairs(tabs) do
-local isCurrent = (btn == targetButton)
-TS:Create(btn, TweenInfo.new(0.25), {
-TextColor3 = isCurrent and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
-}):Play()
-end
+    for _, btn in ipairs(tabs) do
+        local isCurrent = (btn == targetButton)
+        TS:Create(btn, TweenInfo.new(0.25), {
+            TextColor3 = isCurrent and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
+        }):Play()
+    end
 
-local targetY = targetButton.Position.Y.Offset
+    local targetY = targetButton.Position.Y.Offset
 
-TS:Create(ActiveTabIndicator, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-Size = UDim2.new(0.65, 0, 0, 38),
-Position = UDim2.new(0.175, 0, 0, ActiveTabIndicator.Position.Y.Offset - 2)
-}):Play()
+    TS:Create(ActiveTabIndicator, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0.65, 0, 0, 38),
+        Position = UDim2.new(0.175, 0, 0, ActiveTabIndicator.Position.Y.Offset - 2)
+    }):Play()
 
-task.wait(0.08)
+    task.wait(0.08)
 
-TS:Create(ActiveTabIndicator, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-Position = UDim2.new(0.175, 0, 0, targetY - 2)
-}):Play()
+    TS:Create(ActiveTabIndicator, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0.175, 0, 0, targetY - 2)
+    }):Play()
 
-task.wait(0.12)
+    task.wait(0.12)
 
-local expandTween = TS:Create(ActiveTabIndicator, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-Size = UDim2.new(1, 0, 0, 34),
-Position = UDim2.new(0, 0, 0, targetY)
-})
-expandTween:Play()
+    local expandTween = TS:Create(ActiveTabIndicator, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(1, 0, 0, 34),
+        Position = UDim2.new(0, 0, 0, targetY)
+    })
+    expandTween:Play()
 
-expandTween.Completed:Connect(function() isAnimating = false end)
+    expandTween.Completed:Connect(function() isAnimating = false end)
 end
 
 local function createTab(key, index, isSettings)
-local tab = Instance.new("TextButton", Sidebar)
-tab.Size = UDim2.new(1, 0, 0, 34)
-tab.BackgroundTransparency = 1
-tab.TextColor3 = (index == 1) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
-tab.Font = Enum.Font.GothamSemibold
-tab.TextSize = 12
-tab.ZIndex = 7
+    local tab = Instance.new("TextButton", Sidebar)
+    tab.Size = UDim2.new(1, 0, 0, 34)
+    tab.BackgroundTransparency = 1
+    tab.TextColor3 = (index == 1) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(130, 135, 155)
+    tab.Font = Enum.Font.GothamSemibold
+    tab.TextSize = 12
+    tab.ZIndex = 7
 
-local posY = (index - 1) * 40
-tab.Position = UDim2.new(0, 0, 0, posY)
+    local posY = (index - 1) * 40
+    tab.Position = UDim2.new(0, 0, 0, posY)
 
-local page = createPage(key, isSettings)
+    local page = createPage(key, isSettings)
 
-if index == 1 then
-currentActiveBtn = tab
-ActiveTabIndicator.Position = UDim2.new(0, 0, 0, posY)
-page.Visible = true
-end
+    if index == 1 then
+        currentActiveBtn = tab
+        ActiveTabIndicator.Position = UDim2.new(0, 0, 0, posY)
+        page.Visible = true
+    end
 
-table.insert(tabs, tab)
-tabButtonsList[key] = tab
+    table.insert(tabs, tab)
+    tabButtonsList[key] = tab
 
-tab.MouseButton1Click:Connect(function() animateLiquidTo(tab, key) end)
-return page
+    tab.MouseButton1Click:Connect(function() animateLiquidTo(tab, key) end)
+    return page
 end
 
 local infoPage = createTab("tabInfo", 1, false)
@@ -677,40 +680,40 @@ InfoTextLabel.TextYAlignment = Enum.TextYAlignment.Top
 InfoTextLabel.TextWrapped = true
 
 local function createStyledBtn(parent)
-local b = Instance.new("TextButton", parent)
-b.Size = UDim2.new(1, -6, 0, 40)
-b.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-b.TextColor3 = Color3.fromRGB(190, 195, 210)
-b.Font = Enum.Font.GothamSemibold
-b.TextSize = 13
-b.ZIndex = 8
-b.TextXAlignment = Enum.TextXAlignment.Left
-b:SetAttribute("IsActive", false)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(1, -6, 0, 40)
+    b.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+    b.TextColor3 = Color3.fromRGB(190, 195, 210)
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 13
+    b.ZIndex = 8
+    b.TextXAlignment = Enum.TextXAlignment.Left
+    b:SetAttribute("IsActive", false)
 
-table.insert(allStyledButtons, b)
+    table.insert(allStyledButtons, b)
 
-Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
-local str = Instance.new("UIStroke", b)
-str.Color = Color3.fromRGB(35, 38, 52)
-str.Thickness = 1
-table.insert(allStyledStrokes, str)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+    local str = Instance.new("UIStroke", b)
+    str.Color = Color3.fromRGB(35, 38, 52)
+    str.Thickness = 1
+    table.insert(allStyledStrokes, str)
 
-Instance.new("UIPadding", b).PaddingLeft = UDim.new(0, 15)
+    Instance.new("UIPadding", b).PaddingLeft = UDim.new(0, 15)
 
-b.MouseEnter:Connect(function()
-TS:Create(str, TweenInfo.new(0.2), {Color = activeThemeCyan}):Play()
-if not b:GetAttribute("IsActive") then
-TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(28, 31, 43)}):Play()
-end
-end)
+    b.MouseEnter:Connect(function()
+        TS:Create(str, TweenInfo.new(0.2), {Color = activeThemeCyan}):Play()
+        if not b:GetAttribute("IsActive") then
+            TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(28, 31, 43)}):Play()
+        end
+    end)
 
-b.MouseLeave:Connect(function()
-TS:Create(str, TweenInfo.new(0.2), {Color = Color3.fromRGB(35, 38, 52)}):Play()
-if not b:GetAttribute("IsActive") then
-TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31)}):Play()
-end
-end)
-return b
+    b.MouseLeave:Connect(function()
+        TS:Create(str, TweenInfo.new(0.2), {Color = Color3.fromRGB(35, 38, 52)}):Play()
+        if not b:GetAttribute("IsActive") then
+            TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31)}):Play()
+        end
+    end)
+    return b
 end
 
 local AutoBtnSelectorMain = createStyledBtn(farmPage)
@@ -733,45 +736,45 @@ local scrollListLayout = Instance.new("UIListLayout", AutoBtnScroll)
 scrollListLayout.Padding = UDim.new(0, 4)
 
 local function createKeyToggle(keyName)
-local btn = Instance.new("TextButton", AutoBtnScroll)
-btn.Size = UDim2.new(1, -6, 0, 32)
-btn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
-btn.TextColor3 = Color3.fromRGB(200, 205, 220)
-local L = Langs[CurrentLang] or Langs["en"]
-btn.Text = (L.KeyPrefix or "  Клавиша: [") .. keyName:upper() .. "]"
-btn.Font = Enum.Font.GothamSemibold
-btn.TextSize = 12
-btn.TextXAlignment = Enum.TextXAlignment.Left
-btn.ZIndex = 51
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    local btn = Instance.new("TextButton", AutoBtnScroll)
+    btn.Size = UDim2.new(1, -6, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
+    btn.TextColor3 = Color3.fromRGB(200, 205, 220)
+    local L = Langs[CurrentLang] or Langs["en"]
+    btn.Text = (L.KeyPrefix or "  Клавиша: [") .. keyName:upper() .. "]"
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 12
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.ZIndex = 51
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
-keyButtonsMap[keyName] = btn
+    keyButtonsMap[keyName] = btn
 
-local function applyVisual()
-btn.BackgroundColor3 = SelectedKeys[keyName] and activeThemeColor or Color3.fromRGB(28, 31, 43)
-btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 205, 220)
-end
-btn.MouseButton1Click:Connect(function()
-SelectedKeys[keyName] = not SelectedKeys[keyName]
-applyVisual()
-end)
+    local function applyVisual()
+        btn.BackgroundColor3 = SelectedKeys[keyName] and activeThemeColor or Color3.fromRGB(28, 31, 43)
+        btn.TextColor3 = SelectedKeys[keyName] and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 205, 220)
+    end
+    btn.MouseButton1Click:Connect(function()
+        SelectedKeys[keyName] = not SelectedKeys[keyName]
+        applyVisual()
+    end)
 end
 
 for _, k in ipairs({"X", "T", "F", "H", "Y", "G", "v", "B", "Z", "R", "E", "Q", "U", "C"}) do
-createKeyToggle(k)
+    createKeyToggle(k)
 end
 
 local autoBtnOpen = false
 AutoBtnSelectorMain.MouseButton1Click:Connect(function()
-autoBtnOpen = not autoBtnOpen
-if autoBtnOpen then
-AutoBtnScroll.Visible = true
-TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 150)}):Play()
-else
-TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 0)}):Play()
-task.wait(0.2)
-if not autoBtnOpen then AutoBtnScroll.Visible = false end
-end
+    autoBtnOpen = not autoBtnOpen
+    if autoBtnOpen then
+        AutoBtnScroll.Visible = true
+        TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 150)}):Play()
+    else
+        TS:Create(AutoBtnScroll, TweenInfo.new(0.2), {Size = UDim2.new(1, -6, 0, 0)}):Play()
+        task.wait(0.2)
+        if not autoBtnOpen then AutoBtnScroll.Visible = false end
+    end
 end)
 
 local AutoKeyTriggerB = createStyledBtn(farmPage); AutoKeyTriggerB.LayoutOrder = 3
@@ -802,225 +805,225 @@ local voteButtonsMap = {}
 local rawVoteModes = {"Normal", "Hard", "VeryHard", "Insane", "Nightmare", "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas", "Hell", "DarkDimension", "Astro", "AstroV2"}
 
 for _, mode in pairs(rawVoteModes) do
-local b = createStyledBtn(VoteModeContainer)
-voteButtonsMap[mode] = b
-local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
-b.Text = "🗳️ " .. localizedName
+    local b = createStyledBtn(VoteModeContainer)
+    voteButtonsMap[mode] = b
+    local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
+    b.Text = "🗳️ " .. localizedName
 
-b.MouseButton1Click:Connect(function()
-SelectedVoteMode = mode
-for _, obj in pairs(VoteModeContainer:GetChildren()) do
-if obj:IsA("TextButton") then
-obj:SetAttribute("IsActive", false)
-TS:Create(obj, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
-end
-end
-b:SetAttribute("IsActive", true)
-TS:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-end)
+    b.MouseButton1Click:Connect(function()
+        SelectedVoteMode = mode
+        for _, obj in pairs(VoteModeContainer:GetChildren()) do
+            if obj:IsA("TextButton") then
+                obj:SetAttribute("IsActive", false)
+                TS:Create(obj, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
+            end
+        end
+        b:SetAttribute("IsActive", true)
+        TS:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+    end)
 end
 
 local speedDropdownRef, themeDropdownRef, alphaDropdownRef, langDropdownRef
 
 local function createFixedDropdownSetting(parent, orderIndex, titleText, optionsArray, onSelectCallback)
-local cont = Instance.new("Frame", parent)
-cont.Size = UDim2.new(1, -6, 0, 40)
-cont.BackgroundTransparency = 1
-cont.ZIndex = 8
-cont.LayoutOrder = orderIndex
+    local cont = Instance.new("Frame", parent)
+    cont.Size = UDim2.new(1, -6, 0, 40)
+    cont.BackgroundTransparency = 1
+    cont.ZIndex = 8
+    cont.LayoutOrder = orderIndex
 
-local lab = Instance.new("TextLabel", cont)
-lab.Size = UDim2.new(0.4, 0, 1, 0)
-lab.Position = UDim2.new(0, 12, 0, 0)
-lab.BackgroundTransparency = 1
-lab.TextColor3 = Color3.fromRGB(190, 195, 210)
-lab.Font = Enum.Font.GothamSemibold
-lab.TextSize = 13
-lab.ZIndex = 9
-lab.TextXAlignment = Enum.TextXAlignment.Left
-lab.Text = "  " .. titleText
+    local lab = Instance.new("TextLabel", cont)
+    lab.Size = UDim2.new(0.4, 0, 1, 0)
+    lab.Position = UDim2.new(0, 12, 0, 0)
+    lab.BackgroundTransparency = 1
+    lab.TextColor3 = Color3.fromRGB(190, 195, 210)
+    lab.Font = Enum.Font.GothamSemibold
+    lab.TextSize = 13
+    lab.ZIndex = 9
+    lab.TextXAlignment = Enum.TextXAlignment.Left
+    lab.Text = "  " .. titleText
 
-local btn = Instance.new("TextButton", cont)
-btn.Size = UDim2.new(0.55, 0, 0, 36)
-btn.Position = UDim2.new(0.45, 0, 0, 2)
-btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-btn.Font = Enum.Font.GothamSemibold
-btn.TextSize = 13
-btn.ZIndex = 50
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
-local stroke = Instance.new("UIStroke", btn)
-stroke.Color = Color3.fromRGB(35, 38, 52)
+    local btn = Instance.new("TextButton", cont)
+    btn.Size = UDim2.new(0.55, 0, 0, 36)
+    btn.Position = UDim2.new(0.45, 0, 0, 2)
+    btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 13
+    btn.ZIndex = 50
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+    local stroke = Instance.new("UIStroke", btn)
+    stroke.Color = Color3.fromRGB(35, 38, 52)
 
-local scroll = Instance.new("ScrollingFrame", btn)
-scroll.Size = UDim2.new(1, 0, 0, 0)
-scroll.Position = UDim2.new(0, 0, 1, 5)
-scroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-scroll.Visible = false
-scroll.ZIndex = 60
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 3
-scroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
-table.insert(allScrollFrames, scroll)
-scroll.CanvasSize = UDim2.new(0, 0, 0, #optionsArray * 36)
-Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 8)
-Instance.new("UIListLayout", scroll).Padding = UDim.new(0, 4)
+    local scroll = Instance.new("ScrollingFrame", btn)
+    scroll.Size = UDim2.new(1, 0, 0, 0)
+    scroll.Position = UDim2.new(0, 0, 1, 5)
+    scroll.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+    scroll.Visible = false
+    scroll.ZIndex = 60
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 3
+    scroll.ScrollBarImageColor3 = Color3.fromRGB(0, 180, 255)
+    table.insert(allScrollFrames, scroll)
+    scroll.CanvasSize = UDim2.new(0, 0, 0, #optionsArray * 36)
+    Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 8)
+    Instance.new("UIListLayout", scroll).Padding = UDim.new(0, 4)
 
-for _, optData in ipairs(optionsArray) do
-local optBtn = Instance.new("TextButton", scroll)
-optBtn.Size = UDim2.new(1, -4, 0, 32)
-optBtn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
-optBtn.TextColor3 = Color3.fromRGB(210, 215, 230)
-optBtn.Text = optData.name
-optBtn.Font = Enum.Font.GothamSemibold
-optBtn.TextSize = 12
-optBtn.ZIndex = 61
-Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
+    for _, optData in ipairs(optionsArray) do
+        local optBtn = Instance.new("TextButton", scroll)
+        optBtn.Size = UDim2.new(1, -4, 0, 32)
+        optBtn.BackgroundColor3 = Color3.fromRGB(28, 31, 43)
+        optBtn.TextColor3 = Color3.fromRGB(210, 215, 230)
+        optBtn.Text = optData.name
+        optBtn.Font = Enum.Font.GothamSemibold
+        optBtn.TextSize = 12
+        optBtn.ZIndex = 61
+        Instance.new("UICorner", optBtn).CornerRadius = UDim.new(0, 6)
 
-optBtn.MouseButton1Click:Connect(function()
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
-task.wait(0.2)
-scroll.Visible = false
-onSelectCallback(optData)
-end)
-end
+        optBtn.MouseButton1Click:Connect(function()
+            TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+            task.wait(0.2)
+            scroll.Visible = false
+            onSelectCallback(optData)
+        end)
+    end
 
-local isOpenDropdown = false
-btn.MouseButton1Click:Connect(function()
-isOpenDropdown = not isOpenDropdown
-if isOpenDropdown then
-scroll.Visible = true
-local targetH = math.clamp(#optionsArray * 36, 0, 130)
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, targetH)}):Play()
-else
-TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
-task.wait(0.2)
-if not isOpenDropdown then scroll.Visible = false end
-end
-end)
+    local isOpenDropdown = false
+    btn.MouseButton1Click:Connect(function()
+        isOpenDropdown = not isOpenDropdown
+        if isOpenDropdown then
+            scroll.Visible = true
+            local targetH = math.clamp(#optionsArray * 36, 0, 130)
+            TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, targetH)}):Play()
+        else
+            TS:Create(scroll, TweenInfo.new(0.2), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+            task.wait(0.2)
+            if not isOpenDropdown then scroll.Visible = false end
+        end
+    end)
 
-return {Button = btn, Label = lab}
+    return {Button = btn, Label = lab}
 end
 
 local speedOptions = {}
 for i = 10, 100, 10 do table.insert(speedOptions, {name = tostring(i), value = i}) end
 
 local themeOptions = {
-{name = "Синяя 🔵", value = "Синяя"},
-{name = "Зеленая 🟢", value = "Зеленая"},
-{name = "Фиолетовая 🟣", value = "Фиолетовая"}
+    {name = "Синяя 🔵", value = "Синяя"},
+    {name = "Зеленая 🟢", value = "Зеленая"},
+    {name = "Фиолетовая 🟣", value = "Фиолетовая"}
 }
 
 local alphaOptions = {
-{name = "1. Непрозрачный", value = 0},
-{name = "2. Чуть виден", value = 0.15},
-{name = "3. Средне", value = 0.3},
-{name = "4. Сильно", value = 0.45},
-{name = "5. Максимум", value = 0.6}
+    {name = "1. Непрозрачный", value = 0},
+    {name = "2. Чуть виден", value = 0.15},
+    {name = "3. Средне", value = 0.3},
+    {name = "4. Сильно", value = 0.45},
+    {name = "5. Максимум", value = 0.6}
 }
 
 local langOptions = {
-{name = "Русский", value = "ru"},
-{name = "English", value = "en"}
+    {name = "Русский", value = "ru"},
+    {name = "English", value = "en"}
 }
 
 speedDropdownRef = createFixedDropdownSetting(settingsPage, 1, "СКОРОСТЬ", speedOptions, function(opt)
-SelectedSpeed = opt.value
-speedDropdownRef.Button.Text = tostring(opt.value)
-pcall(function()
-if CoolPlr.Character then
-local hum = CoolPlr.Character:FindFirstChildOfClass("Humanoid")
-if hum then hum.WalkSpeed = SelectedSpeed end
-end
-end)
+    SelectedSpeed = opt.value
+    speedDropdownRef.Button.Text = tostring(opt.value)
+    pcall(function()
+        if CoolPlr.Character then
+            local hum = CoolPlr.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = SelectedSpeed end
+        end
+    end)
 end)
 speedDropdownRef.Button.Text = tostring(SelectedSpeed)
 
 themeDropdownRef = createFixedDropdownSetting(settingsPage, 2, "ТЕМА МЕНЮ", themeOptions, function(opt)
-CurrentTheme = opt.value
-themeDropdownRef.Button.Text = opt.name
-updateThemeColors()
-updateUI()
+    CurrentTheme = opt.value
+    themeDropdownRef.Button.Text = opt.name
+    updateThemeColors()
+    updateUI()
 end)
 themeDropdownRef.Button.Text = "Синяя 🔵"
 
 alphaDropdownRef = createFixedDropdownSetting(settingsPage, 3, "ПРОЗРАЧНОСТЬ", alphaOptions, function(opt)
-alphaDropdownRef.Button.Text = opt.name
-TS:Create(Main, TweenInfo.new(0.3), {BackgroundTransparency = opt.value}):Play()
+    alphaDropdownRef.Button.Text = opt.name
+    TS:Create(Main, TweenInfo.new(0.3), {BackgroundTransparency = opt.value}):Play()
 end)
 alphaDropdownRef.Button.Text = "1. Непрозрачный"
 
 langDropdownRef = createFixedDropdownSetting(settingsPage, 4, "ЯЗЫК", langOptions, function(opt)
-CurrentLang = opt.value
-langDropdownRef.Button.Text = opt.name
-updateUI()
+    CurrentLang = opt.value
+    langDropdownRef.Button.Text = opt.name
+    updateUI()
 end)
 langDropdownRef.Button.Text = "Русский"
 
 function updateUI()
-local L = Langs[CurrentLang] or Langs["en"]
+    local L = Langs[CurrentLang] or Langs["en"]
 
-tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "en" and "Info" or "Инфо")
-tabButtonsList["tabFarm"].Text = L.FarmT
-tabButtonsList["tabVisuals"].Text = L.VisT
-tabButtonsList["tabVote"].Text = L.VoteT
-tabButtonsList["tabSettings"].Text = L.SettT
+    tabButtonsList["tabInfo"].Text = "ℹ️ " .. (CurrentLang == "en" and "Info" or "Инфо")
+    tabButtonsList["tabFarm"].Text = L.FarmT
+    tabButtonsList["tabVisuals"].Text = L.VisT
+    tabButtonsList["tabVote"].Text = L.VoteT
+    tabButtonsList["tabSettings"].Text = L.SettT
 
-HubTitle.Text = HUB_NAME .. " (" .. HUB_VERSION .. ")"
-InfoTextLabel.Text = L.infoText
+    HubTitle.Text = HUB_NAME .. " (" .. HUB_VERSION .. ")"
+    InfoTextLabel.Text = L.infoText
 
-TpB.Text = L.AFarm .. ": " .. (Turn and "ON" or "OFF")
-AtkB.Text = L.AAtk .. ": " .. (AttackTurn and "ON" or "OFF")
-AutoBtnSelectorMain.Text = L.KeySelector
-AutoKeyTriggerB.Text = L.AutoKeyTrigger .. ": " .. (AutoKeyTurn and "ON" or "OFF")
-ReadyB.Text = L.AReady .. ": " .. (AutoReadyTurn and "ON" or "OFF")
-EspB.Text = L.ESP .. ": " .. (EspTurn and "ON" or "OFF")
-AfkBBtn.Text = L.AFK .. ": " .. (AfkTurn and "ON" or "OFF")
-VoteBtn.Text = L.AVote .. ": " .. (AutoVoteTurn and "ON" or "OFF")
+    TpB.Text = L.AFarm .. ": " .. (Turn and "ON" or "OFF")
+    AtkB.Text = L.AAtk .. ": " .. (AttackTurn and "ON" or "OFF")
+    AutoBtnSelectorMain.Text = L.KeySelector
+    AutoKeyTriggerB.Text = L.AutoKeyTrigger .. ": " .. (AutoKeyTurn and "ON" or "OFF")
+    ReadyB.Text = L.AReady .. ": " .. (AutoReadyTurn and "ON" or "OFF")
+    EspB.Text = L.ESP .. ": " .. (EspTurn and "ON" or "OFF")
+    AfkBBtn.Text = L.AFK .. ": " .. (AfkTurn and "ON" or "OFF")
+    VoteBtn.Text = L.AVote .. ": " .. (AutoVoteTurn and "ON" or "OFF")
 
-speedDropdownRef.Label.Text = "  " .. L.SpeedText
-themeDropdownRef.Label.Text = "  " .. L.ThemeText
-alphaDropdownRef.Label.Text = "  " .. L.AlphaText
-langDropdownRef.Label.Text = "  " .. L.Lang
+    speedDropdownRef.Label.Text = "  " .. L.SpeedText
+    themeDropdownRef.Label.Text = "  " .. L.ThemeText
+    alphaDropdownRef.Label.Text = "  " .. L.AlphaText
+    langDropdownRef.Label.Text = "  " .. L.Lang
 
-for kName, btnObj in pairs(keyButtonsMap) do
-if btnObj then
-btnObj.Text = (L.KeyPrefix or "  Клавиша: [") .. kName:upper() .. "]"
-end
-end
+    for kName, btnObj in pairs(keyButtonsMap) do
+        if btnObj then
+            btnObj.Text = (L.KeyPrefix or "  Клавиша: [") .. kName:upper() .. "]"
+        end
+    end
 
-for _, mode in pairs(rawVoteModes) do
-local btn = voteButtonsMap[mode]
-if btn then
-local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
-local isSelected = (SelectedVoteMode == mode)
-btn.Text = "🗳️ " .. localizedName
-btn:SetAttribute("IsActive", isSelected)
-if isSelected then
-btn.BackgroundColor3 = activeThemeColor
-btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-else
-btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
-btn.TextColor3 = Color3.fromRGB(190, 195, 210)
-end
-end
-end
+    for _, mode in pairs(rawVoteModes) do
+        local btn = voteButtonsMap[mode]
+        if btn then
+            local localizedName = (VoteModesTranslated[mode] and VoteModesTranslated[mode][CurrentLang]) or mode
+            local isSelected = (SelectedVoteMode == mode)
+            btn.Text = "🗳️ " .. localizedName
+            btn:SetAttribute("IsActive", isSelected)
+            if isSelected then
+                btn.BackgroundColor3 = activeThemeColor
+                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                btn.BackgroundColor3 = Color3.fromRGB(21, 23, 31)
+                btn.TextColor3 = Color3.fromRGB(190, 195, 210)
+            end
+        end
+    end
 
-local function applyColor(btn, state)
-btn:SetAttribute("IsActive", state)
-if state then
-TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-else
-TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
-end
-end
-applyColor(TpB, Turn)
-applyColor(AtkB, AttackTurn)
-applyColor(ReadyB, AutoReadyTurn)
-applyColor(AutoKeyTriggerB, AutoKeyTurn)
-applyColor(EspB, EspTurn)
-applyColor(AfkBBtn, AfkTurn)
-applyColor(VoteBtn, AutoVoteTurn)
+    local function applyColor(btn, state)
+        btn:SetAttribute("IsActive", state)
+        if state then
+            TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = activeThemeColor, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        else
+            TS:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(21, 23, 31), TextColor3 = Color3.fromRGB(190, 195, 210)}):Play()
+        end
+    end
+    applyColor(TpB, Turn)
+    applyColor(AtkB, AttackTurn)
+    applyColor(ReadyB, AutoReadyTurn)
+    applyColor(AutoKeyTriggerB, AutoKeyTurn)
+    applyColor(EspB, EspTurn)
+    applyColor(AfkBBtn, AfkTurn)
+    applyColor(VoteBtn, AutoVoteTurn)
 end
 
 TpB.MouseButton1Click:Connect(function() Turn = not Turn; updateUI() end)
@@ -1033,42 +1036,49 @@ VoteBtn.MouseButton1Click:Connect(function() AutoVoteTurn = not AutoVoteTurn; up
 
 -- Эпичная логика выбора языка с анимацией взрыва невыбранного и полетом выбранного в центр меню
 local function selectLanguageAndStart(lang, chosenBtn, otherBtn)
-CurrentLang = lang
-langDropdownRef.Button.Text = lang
-updateUI()
+    CurrentLang = lang
+    langDropdownRef.Button.Text = lang
+    updateUI()
 
--- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
-TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-Size = UDim2.new(0, 0, 0, 0),
-Position = otherBtn.Position + UDim2.new(0, 75, 0, 35),
-BackgroundTransparency = 1
-}):Play()
-TS:Create(QuestionText, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
+    -- Невыбранный язык «взрывается» (быстро увеличивается и исчезает)
+    TS:Create(otherBtn, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 0, 0),
+        Position = otherBtn.Position + UDim2.new(0, 75, 0, 35),
+        BackgroundTransparency = 1
+    }):Play()
+    TS:Create(QuestionText, TweenInfo.new(0.2), {TextTransparency = 1}):Play()
 
-task.wait(0.2)
+    task.wait(0.2)
 
--- Выбранный летит в самый центр экрана (где появится меню) и расширяется
-local centerPos = UDim2.new(0.5, -75, 0.5, -35)
-local moveTween = TS:Create(chosenBtn, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-    Position = centerPos,
-    Size = UDim2.new(0, 530, 0, 380)
-})
-moveTween:Play()
+    -- Выбранный летит в самый центр экрана (где появится меню) и расширяется
+    local centerPos = UDim2.new(0.5, -75, 0.5, -35)
+    local moveTween = TS:Create(chosenBtn, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Position = centerPos,
+        Size = UDim2.new(0, 530, 0, 380)
+    })
+    moveTween:Play()
 
-TS:Create(chosenBtn, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
-TS:Create(ImageFrame, TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
+    TS:Create(chosenBtn, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+    TS:Create(ImageFrame, TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
 
-moveTween.Completed:Wait()
+    moveTween.Completed:Wait()
 
--- Плавное появление главного меню
-SplashOverlay:Destroy()
-Main.Visible = true
-Main.Size = UDim2.new(0, 0, 0, 0)
-Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+    -- Плавное появление главного меню
+    SplashOverlay:Destroy()
+    Main.Visible = true
+    Main.Size = UDim2.new(0, 0, 0, 0)
+    Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 
-TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-    Size = UDim2.new(0, 530, 0, 380),
-    Position = UDim2.new(0.5, -265, 0.5, -190)
-}):Play()
-                    
-end -- Доданий закриваючий end для останнього блоку
+    TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 530, 0, 380),
+        Position = UDim2.new(0.5, -265, 0.5, -190)
+    }):Play()
+end
+
+-- Обработчики для кнопок выбора языка
+BlueBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("ru", BlueBtn, RedBtn) end)
+RedBtn.MouseButton1Click:Connect(function() selectLanguageAndStart("en", RedBtn, BlueBtn) end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    Gui:Destroy()
+end)
