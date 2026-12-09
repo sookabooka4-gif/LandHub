@@ -164,6 +164,15 @@ else
     WaitingForFarm = false
 end
 
+local AttackDebounce = false
+local AfkTurn = true -- Убедитесь, что это определено где-то в коде
+local AutoVoteTurn = true -- Убедитесь, что это определено где-то в коде
+local SelectedVoteMode = 1 -- Убедитесь, что это определено где-то в коде
+local CoolPlr = game.Players.LocalPlayer -- Убедитесь, что это определено где-то в коде
+local VIM = game:GetService("VirtualInputManager")
+local VU = game:GetService("UserInputService")
+local RS = game:GetService("ReplicatedStorage")
+
 if AttackTurn and not AttackDebounce then
     AttackDebounce = true
     VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
@@ -173,37 +182,36 @@ if AttackTurn and not AttackDebounce then
 end
 
 while task.wait(25) do
-if AfkTurn then
-pcall(function()
-local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
-local cam = workspace.CurrentCamera
-VU:CaptureController()
-VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
-if hrp then
-local oldCF = hrp.CFrame
-hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
-task.wait(0.1)
-hrp.CFrame = oldCF
+    if AfkTurn then
+        pcall(function()
+            local hrp = CoolPlr.Character and CoolPlr.Character:FindFirstChild("HumanoidRootPart")
+            local cam = workspace.CurrentCamera
+            VU:CaptureController()
+            VU:MouseMoveEvent(Vector2.new(200, 200), cam.CFrame)
+            if hrp then
+                local oldCF = hrp.CFrame
+                hrp.CFrame = oldCF * CFrame.new(0.1, 0, 0.1)
+                task.wait(0.1)
+                hrp.CFrame = oldCF
+            end
+            VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
+        end)
+    end
 end
-VU:Button1Down(Vector2.new(0,0), cam.CFrame); task.wait(0.1); VU:Button1Up(Vector2.new(0,0), cam.CFrame)
-end)
-end
-end
-end)
 
 task.spawn(function()
-while true do
-task.wait(0.01)
-if AutoVoteTurn and SelectedVoteMode ~= 0 then
-pcall(function()
-local play = CoolPlr.PlayerGui:FindFirstChild("Play")
-if play and play.Main.Visible then
-local event = RS:FindFirstChild("Vote")
-if event then event:FireServer(SelectedVoteMode) end
-end
-end)
-end
-end
+    while true do
+        task.wait(0.01)
+        if AutoVoteTurn and SelectedVoteMode ~= 0 then
+            pcall(function()
+                local play = CoolPlr.PlayerGui:FindFirstChild("Play")
+                if play and play.Main.Visible then
+                    local event = RS:FindFirstChild("Vote")
+                    if event then event:FireServer(SelectedVoteMode) end
+                end
+            end)
+        end
+    end
 end)
 
 local cachedZone = nil
