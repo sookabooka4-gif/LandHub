@@ -1070,3 +1070,5 @@ TS:Create(Main, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.
     Size = UDim2.new(0, 530, 0, 380),
     Position = UDim2.new(0.5, -265, 0.5, -190)
 }):Play()
+                    
+end -- Доданий закриваючий end для останнього блоку
