@@ -1,14 +1,14 @@
 --[[ 
-    Metaforce (VaisHub Complete) v1.3 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
+    LandHub (VaisHub Complete) v1.3 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
 -- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
 local env = (type(getgenv) == "function" and getgenv()) or _G
-env.MetaforceResetToken = (tonumber(env.MetaforceResetToken) or 0) + 1
-local currentSessionToken = env.MetaforceResetToken
+env.LandHubResetToken = (tonumber(env.LandHubResetToken) or 0) + 1
+local currentSessionToken = env.LandHubResetToken
 
-if type(env.MetaforceSessionCleanup) == "function" then
-    pcall(env.MetaforceSessionCleanup)
+if type(env.LandHubSessionCleanup) == "function" then
+    pcall(env.LandHubSessionCleanup)
 end
 
 local sessionConnections = {}
@@ -36,7 +36,7 @@ if env.VaisAntiAfkConnection then
     env.VaisAntiAfkConnection = nil
 end
 
-env.MetaforceSessionCleanup = function()
+env.LandHubSessionCleanup = function()
     for _, conn in ipairs(sessionConnections) do
         pcall(function()
             if conn and conn.Connected then
@@ -108,7 +108,7 @@ local LoadTitleLabel = Instance.new("TextLabel")
 LoadTitleLabel.Size = UDim2.new(1, -32, 0, 24)
 LoadTitleLabel.Position = UDim2.new(0, 16, 0, 16)
 LoadTitleLabel.BackgroundTransparency = 1
-LoadTitleLabel.Text = "METAFORCE INITIALIZATION"
+LoadTitleLabel.Text = "LANDHUB INITIALIZATION"
 LoadTitleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
 LoadTitleLabel.TextSize = 14
 LoadTitleLabel.Font = Enum.Font.GothamBold
@@ -173,7 +173,7 @@ pcall(function()
 end)
 task.wait(0.3)
 
-setStage(0.90, "Initializing Metaforce...")
+setStage(0.90, "Initializing LandHub...")
 task.wait(0.3)
 
 setStage(1.00, "Loaded successfully!")
@@ -200,7 +200,7 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
 local function isSessionActive()
-    return env.MetaforceResetToken == currentSessionToken and ScreenGui.Parent ~= nil
+    return env.LandHubResetToken == currentSessionToken and ScreenGui.Parent ~= nil
 end
 
 local flying = false
@@ -485,7 +485,7 @@ local myHighlight = nil
 
 local function applyHighlight(target, outlineColor, fillColor, fillTransparency)
     if not target or not target.Parent then return nil end
-    local existing = target:FindFirstChild("MetaforceCustomHighlight")
+    local existing = target:FindFirstChild("LandHubCustomHighlight")
     if existing and existing:IsA("Highlight") then
         existing.Adornee = target
         existing.OutlineColor = outlineColor
@@ -497,7 +497,7 @@ local function applyHighlight(target, outlineColor, fillColor, fillTransparency)
     end
 
     local hl = Instance.new("Highlight")
-    hl.Name = "MetaforceCustomHighlight"
+    hl.Name = "LandHubCustomHighlight"
     hl.Adornee = target
     hl.OutlineColor = outlineColor
     hl.FillColor = fillColor or outlineColor
@@ -513,7 +513,7 @@ local function clearMobEsp()
         if hl and hl.Parent then
             hl:Destroy()
         elseif model and model.Parent then
-            local extra = model:FindFirstChild("MetaforceCustomHighlight")
+            local extra = model:FindFirstChild("LandHubCustomHighlight")
             if extra then extra:Destroy() end
         end
         mobHighlights[model] = nil
@@ -634,7 +634,7 @@ local function updateMeEsp(state)
             myHighlight:Destroy()
         end
         if char then
-            local extra = char:FindFirstChild("MetaforceCustomHighlight")
+            local extra = char:FindFirstChild("LandHubCustomHighlight")
             if extra then extra:Destroy() end
         end
         myHighlight = nil
@@ -1017,7 +1017,7 @@ local langNames = {
 
 local langDict = {
     en = {
-        welcome = "Thank you for using Metaforce\nBecause of the comments I decided to restart the update; I plan to add auto item pickup soon, though it's turning out rough\nHope you enjoy using it :)",
+        welcome = "Thank you for using LandHub!\nNews: We have renamed from Metaforce to LandHub.\nAuto Key now includes the E button (along with Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nHope you enjoy using it :)",
         playerProps = "PLAYER PROPERTIES",
         playerActions = "PLAYER ACTIONS",
         speedFmt = "%d player speed",
@@ -1052,7 +1052,7 @@ local langDict = {
         tabSettings = "Settings",
     },
     ru = {
-        welcome = "Спасибо что используете Metaforce\nИза коментариев я решился заново начать обновление я думаю добавить скоро авто сбор предметов но плохо получаеться\nНадеюсь вам удобно им пользоваться:)",
+        welcome = "Спасибо что используете LandHub!\nНовости: Мы переименовались с Metaforce на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
         playerProps = "СВОЙСТВА ИГРОКА",
         playerActions = "ДЕЙСТВИЯ ИГРОКА",
         speedFmt = "%d скорость игрока",
@@ -1771,7 +1771,7 @@ local function createCenterModal()
     titleLabel.Size = UDim2.new(0, 200, 1, 0)
     titleLabel.Position = UDim2.new(0, 16, 0, 0)
     titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = "Metaforce"
+    titleLabel.Text = "LandHub"
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
     titleLabel.TextSize = 16
     titleLabel.Font = Enum.Font.GothamBold
@@ -1780,7 +1780,7 @@ local function createCenterModal()
 
     local versionLabel = Instance.new("TextLabel")
     versionLabel.Size = UDim2.new(0, 50, 1, 0)
-    versionLabel.Position = UDim2.new(0, 102, 0, 1)
+    versionLabel.Position = UDim2.new(0, 92, 0, 1)
     versionLabel.BackgroundTransparency = 1
     versionLabel.Text = "1.3"
     versionLabel.TextColor3 = Color3.fromRGB(145, 145, 145)
