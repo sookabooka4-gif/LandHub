@@ -1386,34 +1386,6 @@ local function getThemePalette(themeName)
             dropdownStroke = Color3.fromRGB(50, 195, 100),
             dropdownListBg = Color3.fromRGB(13, 29, 19),
         }
-    else
-        return {
-            mainBg = Color3.fromRGB(15, 15, 15),
-            mainStroke = Color3.fromRGB(45, 45, 45),
-            mainStrokeThick = 1.2,
-            useAccentGrad = false,
-            gradC0 = Color3.fromRGB(165, 65, 255),
-            gradC1 = Color3.fromRGB(115, 35, 215),
-            gradC2 = Color3.fromRGB(165, 65, 255),
-            menuBg = Color3.fromRGB(15, 15, 15),
-            menuStroke = Color3.fromRGB(45, 45, 45),
-            modalBg = Color3.fromRGB(15, 15, 15),
-            modalStroke = Color3.fromRGB(45, 45, 45),
-            dividerBg = Color3.fromRGB(45, 45, 45),
-            activeBg = Color3.fromRGB(0, 120, 215),
-            activeStroke = Color3.fromRGB(50, 200, 255),
-            offBg = Color3.fromRGB(22, 22, 22),
-            offStroke = Color3.fromRGB(40, 40, 40),
-            drawerBg = Color3.fromRGB(18, 18, 18),
-            drawerStroke = Color3.fromRGB(36, 36, 36),
-            slotBg = Color3.fromRGB(22, 22, 22),
-            slotStroke = Color3.fromRGB(38, 38, 38),
-            sliderBg = Color3.fromRGB(14, 14, 14),
-            accentFill = Color3.fromRGB(225, 125, 35),
-            dropdownBg = Color3.fromRGB(22, 22, 22),
-            dropdownStroke = Color3.fromRGB(60, 60, 60),
-            dropdownListBg = Color3.fromRGB(19, 19, 19),
-        }
     end
 end
 
