@@ -956,7 +956,6 @@ local function refreshAntiLagState()
 end
 
 trackConnection(RunService.Stepped:Connect(function()
-            
     if not isSessionActive() then return end
     local char = player.Character
     if char then
