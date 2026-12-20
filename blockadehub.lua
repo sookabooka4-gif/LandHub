@@ -282,19 +282,21 @@ local voteModesList = {
     "Soundwave", "Halloween"
 }
 
--- Цикл автоголосования
+-- Цикл автоголосования (з кулдауном 0.7с — без спаму)
+local lastVoteFire = 0
 task.spawn(function()
     while isSessionActive() do
-        task.wait(0.01)
-        if autoVoteTurn and selectedVoteMode ~= "" then
+        task.wait(0.1)
+        if autoVoteTurn and selectedVoteMode ~= "" and (os.clock() - lastVoteFire) >= 0.7 then
             pcall(function()
                 local play = player.PlayerGui:FindFirstChild("Play")
                 if play then
                     local voteScreen = play:FindFirstChild("VoteScreen")
                     if voteScreen and voteScreen.Visible then
                         local event = ReplicatedStorage:FindFirstChild("Vote")
-                        if event then 
-                            event:FireServer(selectedVoteMode) 
+                        if event then
+                            lastVoteFire = os.clock()
+                            event:FireServer(selectedVoteMode)
                         end
                     end
                 end
@@ -302,6 +304,7 @@ task.spawn(function()
         end
     end
 end)
+
 
 -- [ФУНКЦИИ АВТО-ФАРМА, АВТО-АТАКИ, АВТО-ГОТОВНОСТИ И АВТО-КНОПКИ]
 local autoFarmTurn = false
@@ -316,6 +319,10 @@ local attackDebounce = false
 local attackCooldown = 0.22
 local readyGoalPos = nil
 local lastMoveIssueTime = 0
+local prioritizeStrongEnemies = true
+local lastEnemyScan = 0
+local cachedTarget = nil
+
 
 local autoKeysMasterTurn = false
 local keyOrder = {"Q", "E", "R", "T", "Y", "U", "F", "G", "H", "Z", "X", "C", "V", "B"}
@@ -353,12 +360,13 @@ task.spawn(function()
                 local cfg = keyConfigs[kName]
                 if cfg and cfg.enabled and (now - cfg.lastPress) >= cfg.delay then
                     cfg.lastPress = now
-                    pressKeyCode(cfg.keyCode)
+                    task.spawn(pressKeyCode, cfg.keyCode)
                 end
             end
         end
     end
 end)
+
 
 local function findReadyZone()
     local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
@@ -420,44 +428,101 @@ trackConnection(RunService.Heartbeat:Connect(function()
     if not isSessionActive() then return end
     isAggroed = false
 
-    if autoFarmTurn and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChildOfClass("Humanoid") and player.Character.Humanoid.Health > 0 then
-        local t = nil
-        local liv = workspace:FindFirstChild("Living")
-        if liv then 
-            for _, m in pairs(liv:GetChildren()) do 
-                if m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 and m:FindFirstChild("AI") then 
-                    t = m 
-                    break 
-                end 
-            end 
+    local char = player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local charAlive = char and hrp and hum and hum.Health > 0
+
+    if (autoFarmTurn or autoAttackTurn) and charAlive then
+        -- Скан ворогів раз на 0.25с (не кожен кадр)
+        local now = os.clock()
+        if now - lastEnemyScan >= 0.25 then
+            lastEnemyScan = now
+            cachedTarget = nil
+
+            local liv = workspace:FindFirstChild("Living")
+            if liv then
+                local candidates = {}
+                for _, m in pairs(liv:GetChildren()) do
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+                    if mHum and mHum.Health > 0 and m:FindFirstChild("AI") and mHrp then
+                        table.insert(candidates, {
+                            model = m,
+                            maxHp = mHum.MaxHealth or 0,
+                            curHp = mHum.Health or 0,
+                            dist = (mHrp.Position - hrp.Position).Magnitude
+                        })
+                    end
+                end
+
+                if #candidates > 0 then
+                    if prioritizeStrongEnemies then
+                        -- Сильні спочатку (MaxHealth ↓), потім добиваємо пошкоджених, потім найближчі
+                        table.sort(candidates, function(a, b)
+                            if a.maxHp ~= b.maxHp then
+                                return a.maxHp > b.maxHp
+                            end
+                            if a.curHp ~= b.curHp then
+                                return a.curHp < b.curHp
+                            end
+                            return a.dist < b.dist
+                        end)
+                    else
+                        table.sort(candidates, function(a, b)
+                            return a.dist < b.dist
+                        end)
+                    end
+                    cachedTarget = candidates[1].model
+                end
+            end
         end
 
-        if t and t:FindFirstChild("HumanoidRootPart") then
-            isAggroed = true
-            if not waitingForFarm then 
-                waitingForFarm = true
-                enemyDetectedTime = tick() 
-            end 
-            if tick() - enemyDetectedTime >= farmDelay then 
-                player.Character.HumanoidRootPart.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4) 
-            end 
-        else 
-            waitingForFarm = false 
+        -- Валідація цілі (могла померти/зникнути)
+        local t = cachedTarget
+        local tValid = false
+        if t and t.Parent then
+            local tHum = t:FindFirstChildOfClass("Humanoid")
+            local tHrp = t:FindFirstChild("HumanoidRootPart")
+            if tHum and tHum.Health > 0 and tHrp then
+                tValid = true
+            end
         end
-    else 
-        waitingForFarm = false 
+
+        if tValid then
+            isAggroed = true
+            if autoFarmTurn then
+                if not waitingForFarm then
+                    waitingForFarm = true
+                    enemyDetectedTime = os.clock()
+                end
+                if os.clock() - enemyDetectedTime >= farmDelay then
+                    hrp.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
+                end
+            end
+        else
+            waitingForFarm = false
+            cachedTarget = nil
+            lastEnemyScan = 0
+        end
+    else
+        waitingForFarm = false
+        cachedTarget = nil
     end
 
-    if autoAttackTurn and autoFarmTurn and isAggroed and not attackDebounce then 
+    -- Авто-атака — НЕ залежить від autoFarmTurn
+    if autoAttackTurn and isAggroed and not attackDebounce then
         attackDebounce = true
-        pcall(function()
-            VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-            task.wait(0.03)
-            VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        task.spawn(function()
+            pcall(function()
+                VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                task.wait(0.03)
+                VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+            end)
         end)
-        task.delay(attackCooldown, function() 
-            attackDebounce = false 
-        end) 
+        task.delay(attackCooldown, function()
+            attackDebounce = false
+        end)
     end
 
     if autoReadyTurn then
@@ -465,14 +530,6 @@ trackConnection(RunService.Heartbeat:Connect(function()
     end
 end))
 
-task.spawn(function()
-    while isSessionActive() do
-        task.wait(2)
-        if autoReadyTurn and (not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace)) then
-            cachedReadyZone = findReadyZone()
-        end
-    end
-end)
 
 -- [ОПТИМИЗИРОВАННЫЙ ESP БЕЗ ЛАГОВ]
 local othersEspActive = false
@@ -1030,6 +1087,7 @@ local langDict = {
         autoItemFarm = "Auto Item Farm (not working)",
         autoAttack = "Auto Attack",
         autoReady = "Auto Ready",
+        prioritizeStrong = "Prioritize Strong Enemies",
         autoKey = "Auto Key",
         autoKeyMasterOff = "Auto Key: OFF",
         autoKeyMasterOn = "Auto Key: ON",
@@ -1065,6 +1123,7 @@ local langDict = {
         autoItemFarm = "Авто Фарм Предметов (не работает)",
         autoAttack = "Авто Атака",
         autoReady = "Авто Готовность",
+          prioritizeStrong = "Сначала сильные враги",
         autoKey = "Авто кнопка",
         autoKeyMasterOff = "Авто кнопка: ВЫКЛ",
         autoKeyMasterOn = "Авто кнопка: ВКЛ",
@@ -1976,6 +2035,11 @@ local function createCenterModal()
             stepAutoReadyWalk()
         end
     end)
+
+    createToggle(farmScroll, "prioritizeStrong", function(v)
+    prioritizeStrongEnemies = v
+end, true)
+
 
     -- [РАСКРЫВАЕМЫЙ БЛОК AUTO KEY / АВТО КНОПКА ПРЯМО ПОД КНОПКОЙ ВНУТРИ FARM]
     local keysExpandOrder = nextFarmOrder()
