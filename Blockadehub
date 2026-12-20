@@ -921,29 +921,42 @@ local function refreshAntiLagState()
 
     if shouldDisableVFX then
         if not antiLagConn then
-         for _, obj in ipairs(workspace:GetDescendants()) do
-        safeDisable(obj)
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                disableVFXObject(obj)
+            end
+            antiLagConn = trackConnection(workspace.DescendantAdded:Connect(function(obj)
+                if antiLagEnabled or removeVFXEnabled then
+                    disableVFXObject(obj)
+                end
+            end))
+        end
+    else
+        if antiLagConn then
+            antiLagConn:Disconnect()
+            antiLagConn = nil
+        end
+        restoreVFXObjects()
     end
 
-    if antiLagEnabled then
-        pcall(function()
-            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-        end)
+    if shouldLowerQuality then
+        if not antiLagOriginalQuality then
+            pcall(function()
+                antiLagOriginalQuality = settings().Rendering.QualityLevel
+                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+            end)
+        end
+    else
+        if antiLagOriginalQuality then
+            pcall(function()
+                settings().Rendering.QualityLevel = antiLagOriginalQuality
+            end)
+            antiLagOriginalQuality = nil
+        end
     end
 end
 
-task.spawn(function()
-    while isSessionActive() do
-        if antiLagEnabled or removeVFXEnabled then
-            applyAntiLag()
-            task.wait(5)
-        else
-            task.wait(1)
-        end
-    end
-end)         
-
 trackConnection(RunService.Stepped:Connect(function()
+            
     if not isSessionActive() then return end
     local char = player.Character
     if char then
