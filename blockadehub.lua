@@ -226,6 +226,8 @@ local flightStrokeRef, noclipStrokeRef
 -- [СОСТОЯНИЯ AUTO RESET / БЕСМЕРТИЕ ПРИ ОЧЕНЬ МАЛОМ HP]
 local autoResetEnabled = false
 local lowHpThreshold = 3
+local godModeEnabled = false
+local godModeHpPercent = 30 -- порог по умолчанию
 local spawnGraceUntil = 0
 local resetDebounce = false
 local healthConn = nil
@@ -236,10 +238,18 @@ end
 
 local function isLowHealth(hum)
     if not hum or hum.Health <= 0 then return false end
-    local effectiveThreshold = lowHpThreshold
-    if hum.MaxHealth > 0 then
-        effectiveThreshold = math.max(lowHpThreshold, math.floor(hum.MaxHealth * 0.03))
+
+    local effectiveThreshold
+
+    if godModeEnabled and hum.MaxHealth > 0 then
+        effectiveThreshold = math.floor(hum.MaxHealth * (godModeHpPercent / 100))
+    else
+        effectiveThreshold = lowHpThreshold
+        if hum.MaxHealth > 0 then
+            effectiveThreshold = math.max(lowHpThreshold, math.floor(hum.MaxHealth * 0.03))
+        end
     end
+
     return hum.Health <= effectiveThreshold
 end
 
@@ -2663,6 +2673,88 @@ end, false, 4)
             end
         end
     end, false, 2)
+
+    createToggle(settingsScroll, "GodMode", function(v)
+    godModeEnabled = v
+    env.GodModeEnabled = v
+    if v then
+        armSpawnGrace(1.2)
+    end
+end, false, 6)
+
+    -- Слайдер порога HP для GodMode
+do
+    local item = Instance.new("Frame")
+    item.Size = UDim2.new(1, 0, 0, 24)
+    item.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+    item.BorderSizePixel = 0
+    item.LayoutOrder = 7
+    item.Parent = settingsScroll
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 6)
+    c.Parent = item
+
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.fromRGB(40, 40, 40)
+    s.Thickness = 1.1
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    s.Parent = item
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new(godModeHpPercent / 100, 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(225, 125, 35)
+    fill.BorderSizePixel = 0
+    fill.Parent = item
+
+    local cf = Instance.new("UICorner")
+    cf.CornerRadius = UDim.new(0, 6)
+    cf.Parent = fill
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -10, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "HP Threshold: " .. godModeHpPercent .. "%"
+    lbl.TextColor3 = Color3.fromRGB(230, 230, 230)
+    lbl.TextSize = 11
+    lbl.Font = Enum.Font.GothamMedium
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = item
+
+    local dragging = false
+
+    local function updateFromInput(input)
+        local sizeX = item.AbsoluteSize.X
+        if sizeX <= 0 then return end
+        local rel = math.clamp((input.Position.X - item.AbsolutePosition.X) / sizeX, 0, 1)
+        godModeHpPercent = math.floor(rel * 99) + 1 -- от 1 до 100
+        fill.Size = UDim2.new(rel, 0, 1, 0)
+        lbl.Text = "HP Threshold: " .. godModeHpPercent .. "%"
+    end
+
+    item.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            updateFromInput(input)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch) then
+            updateFromInput(input)
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
 
     local function createDropdownMenu(optionsList, getCurrentId, getOptionLabel, getHeaderLabel, onSelectOption, orderIdx)
         local isOpen = false
