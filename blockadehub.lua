@@ -30,6 +30,11 @@ env.MeEspActive = false
 env.AutoResetEnabled = false
 env.NoClipEnabled = false
 env.FlightEnabled = false
+env.AntiLagEnabled = false
+env.RemoveVFXEnabled = false
+
+local antiLagEnabled = false
+local removeVFXEnabled = false
 
 if env.VaisAntiAfkConnection then
     pcall(function() env.VaisAntiAfkConnection:Disconnect() end)
@@ -854,6 +859,45 @@ trackConnection(Players.LocalPlayer.CharacterAdded:Connect(function(char)
     end
 end))
 
+local function applyAntiLag()
+    if not antiLagEnabled and not removeVFXEnabled then return end
+
+    local function safeDisable(obj)
+        pcall(function()
+            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+                obj.Enabled = false
+            elseif obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                obj.Enabled = false
+            elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                obj.Enabled = false
+            elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                obj.Transparency = 1
+            end
+        end)
+    end
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        safeDisable(obj)
+    end
+
+    if antiLagEnabled then
+        pcall(function()
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        end)
+    end
+end
+
+task.spawn(function()
+    while isSessionActive() do
+        if antiLagEnabled or removeVFXEnabled then
+            applyAntiLag()
+            task.wait(5)
+        else
+            task.wait(1)
+        end
+    end
+end)
+
 trackConnection(RunService.Stepped:Connect(function()
     if not isSessionActive() then return end
     local char = player.Character
@@ -1074,12 +1118,14 @@ local themeNames = {
         Purple = "Purple",
         Red = "Red",
         Green = "Green",
+        Fire = "Огненная",
     },
     ru = {
         Black = "Чёрная",
         Purple = "Фиолетовая",
         Red = "Красная",
         Green = "Зелёная",
+        Fire = "Огненная",
     }
 }
 
@@ -1130,9 +1176,14 @@ local langDict = {
         tabVisuals = "Visuals",
         tabVoting = "Voting",
         tabSettings = "Settings",
+         AntiLag = "Anti-Lag Optimizations",
+        RemoveVFX = "Disable Visual Effects",
+        NoRendering = "Disable 3D Rendering",
+        GodMode = "Enable God Mode",
+
     },
     ru = {
-        welcome = "Спасибо что используете LandHub!\nНовости: Мы переименовались с Metaforce на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
+        welcome = "Спасибо что используете LandHub!\nНовости: Мы теперь на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
         playerProps = "СВОЙСТВА ИГРОКА",
         playerActions = "ДЕЙСТВИЯ ИГРОКА",
         speedFmt = "%d скорость игрока",
@@ -1166,6 +1217,10 @@ local langDict = {
         tabVisuals = "Отображение",
         tabVoting = "Выбор режимов",
         tabSettings = "Настройки",
+        AntiLag = "Анти-лаг оптимизации",
+        RemoveVFX = "Отключить эффекты",
+        NoRendering = "Отключить 3D рендеринг",
+        GodMode = "Годмод (по HP)",
     }
 }
 
@@ -1406,7 +1461,7 @@ local function createWideMenu()
         local function refreshLabelText()
             lbl.Text = string.format(langDict[currentLang][fmtKey], value)
         end
-
+        
         table.insert(sliderUpdaters, refreshLabelText)
 
         local function updateSlider(input)
@@ -2586,6 +2641,16 @@ end, true)
         end
     end, false, 1)
 
+    createToggle(settingsScroll, "AntiLag", function(v)
+    antiLagEnabled = v
+    env.AntiLagEnabled = v
+end, false, 3)
+
+createToggle(settingsScroll, "RemoveVFX", function(v)
+    removeVFXEnabled = v
+    env.RemoveVFXEnabled = v
+end, false, 4)
+
     createToggle(settingsScroll, "reset", function(v)
         autoResetEnabled = v
         env.AutoResetEnabled = v
@@ -2763,7 +2828,7 @@ end, true)
     end
 
     local refreshThemeDropdown = createDropdownMenu(
-        {"Black", "Purple", "Red", "Green"},
+        {"Black", "Purple", "Red", "Green", "Fire"},
         function() return currentTheme end,
         function(optId) return themeNames[currentLang][optId] or optId end,
         function() return langDict[currentLang].themeLabel end,
