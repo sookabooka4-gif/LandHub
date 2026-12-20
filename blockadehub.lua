@@ -223,9 +223,11 @@ _G.FlightEnabled = false
 local noclipConnection
 local flightStrokeRef, noclipStrokeRef
 
--- [СОСТОЯНИЯ AUTO RESET / БЕСМЕРТИЕ ПРИ ОЧЕНЬ МАЛОМ HP]
-local autoResetEnabled = false
-local lowHpThreshold = 3
+-- [СОСТОЯНИЯ GODMODE]
+local godModeEnabled = false
+local godModeHealInterval = 0.1
+local lastGodModeHeal = 0
+local isHealing = false
 local spawnGraceUntil = 0
 local resetDebounce = false
 local healthConn = nil
@@ -236,22 +238,23 @@ end
 
 local function isLowHealth(hum)
     if not hum or hum.Health <= 0 then return false end
-    local effectiveThreshold = lowHpThreshold
-    if hum.MaxHealth > 0 then
-        effectiveThreshold = math.max(lowHpThreshold, math.floor(hum.MaxHealth * 0.03))
-    end
+    local effectiveThreshold = math.max(3, math.floor(hum.MaxHealth * 0.03))
     return hum.Health <= effectiveThreshold
 end
 
 local function triggerCharacterReset(hum)
     if resetDebounce or not hum or hum.Health <= 0 then return end
     resetDebounce = true
-    pcall(function()
-        hum.Health = 0
-    end)
-    task.delay(1.5, function()
-        resetDebounce = false
-    end)
+    pcall(function() hum.Health = 0 end)
+    task.delay(1.5, function() resetDebounce = false end)
+end
+
+local function healHumanoid(hum)
+    if isHealing or not hum or hum.Health <= 0 then return end
+    if hum.Health >= hum.MaxHealth then return end
+    isHealing = true
+    pcall(function() hum.Health = hum.MaxHealth end)
+    isHealing = false
 end
 
 local function bindHumanoidHealthWatch(character)
@@ -264,14 +267,22 @@ local function bindHumanoidHealthWatch(character)
     local hum = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
     if not hum then return end
 
-    healthConn = trackConnection(hum.HealthChanged:Connect(function(_)
-        if not isSessionActive() or not autoResetEnabled then return end
+    healthConn = trackConnection(hum.HealthChanged:Connect(function(newHealth)
+        if not isSessionActive() or not godModeEnabled then return end
         if os.clock() < spawnGraceUntil then return end
+
+        -- 1) Спочатку плавне лікування
+        if newHealth > 0 and newHealth < hum.MaxHealth then
+            healHumanoid(hum)
+        end
+
+        -- 2) Fallback: якщо все одно мало HP — ресет
         if isLowHealth(hum) then
             triggerCharacterReset(hum)
         end
     end))
 end
+
 
 if player.Character then
     bindHumanoidHealthWatch(player.Character)
@@ -859,22 +870,90 @@ trackConnection(Players.LocalPlayer.CharacterAdded:Connect(function(char)
     end
 end))
 
-local function applyAntiLag()
-    if not antiLagEnabled and not removeVFXEnabled then return end
+local antiLagConn = nil
+local antiLagOriginalQuality = nil
+local disabledVFXObjects = {}
 
-    local function safeDisable(obj)
-        pcall(function()
-            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+local function disableVFXObject(obj)
+    if not obj or not obj.Parent then return end
+    pcall(function()
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+           or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+            if obj.Enabled then
                 obj.Enabled = false
-            elseif obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                disabledVFXObjects[obj] = true
+            end
+        elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+            if obj.Enabled then
                 obj.Enabled = false
-            elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-                obj.Enabled = false
-            elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                disabledVFXObjects[obj] = true
+            end
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            if obj.Transparency < 1 then
                 obj.Transparency = 1
+                disabledVFXObjects[obj] = true
+            end
+        end
+    end)
+end
+
+local function restoreVFXObjects()
+    for obj, _ in pairs(disabledVFXObjects) do
+        pcall(function()
+            if obj and obj.Parent then
+                if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+                   or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                    obj.Enabled = true
+                elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                    obj.Enabled = true
+                elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                    obj.Transparency = 0
+                end
             end
         end)
     end
+    table.clear(disabledVFXObjects)
+end
+
+local function refreshAntiLagState()
+    local shouldDisableVFX = antiLagEnabled or removeVFXEnabled
+    local shouldLowerQuality = antiLagEnabled
+
+    if shouldDisableVFX then
+        if not antiLagConn then
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                disableVFXObject(obj)
+            end
+            antiLagConn = trackConnection(workspace.DescendantAdded:Connect(function(obj)
+                if antiLagEnabled or removeVFXEnabled then
+                    disableVFXObject(obj)
+                end
+            end))
+        end
+    else
+        if antiLagConn then
+            antiLagConn:Disconnect()
+            antiLagConn = nil
+        end
+        restoreVFXObjects()
+    end
+
+    if shouldLowerQuality then
+        if not antiLagOriginalQuality then
+            pcall(function()
+                antiLagOriginalQuality = settings().Rendering.QualityLevel
+                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+            end)
+        end
+    else
+        if antiLagOriginalQuality then
+            pcall(function()
+                settings().Rendering.QualityLevel = antiLagOriginalQuality
+            end)
+            antiLagOriginalQuality = nil
+        end
+    end
+end
 
     for _, obj in ipairs(workspace:GetDescendants()) do
         safeDisable(obj)
@@ -914,8 +993,12 @@ trackConnection(RunService.Stepped:Connect(function()
                 end
             end
 
-            if autoResetEnabled and os.clock() >= spawnGraceUntil and isLowHealth(hum) then
-                triggerCharacterReset(hum)
+            if godModeEnabled and os.clock() >= spawnGraceUntil then
+                local now = os.clock()
+                if now - lastGodModeHeal >= godModeHealInterval then
+                    lastGodModeHeal = now
+                    healHumanoid(hum)
+                end
             end
         end
     end
@@ -1118,7 +1201,7 @@ local themeNames = {
         Purple = "Purple",
         Red = "Red",
         Green = "Green",
-        Fire = "Огненная",
+        Fire = "Fire",
     },
     ru = {
         Black = "Чёрная",
@@ -1254,34 +1337,62 @@ local function getThemePalette(themeName)
             dropdownListBg = Color3.fromRGB(25, 15, 39),
         }
     elseif themeName == "Red" then
+         elseif themeName == "Green" then
         return {
-            mainBg = Color3.fromRGB(32, 12, 14),
-            mainStroke = Color3.fromRGB(255, 110, 110),
+            mainBg = Color3.fromRGB(12, 28, 18),
+            mainStroke = Color3.fromRGB(95, 240, 140),
             mainStrokeThick = 1.5,
             useAccentGrad = true,
-            gradC0 = Color3.fromRGB(235, 55, 55),
-            gradC1 = Color3.fromRGB(150, 20, 25),
-            gradC2 = Color3.fromRGB(235, 55, 55),
-            menuBg = Color3.fromRGB(32, 12, 14),
-            menuStroke = Color3.fromRGB(220, 60, 60),
-            modalBg = Color3.fromRGB(28, 11, 13),
-            modalStroke = Color3.fromRGB(220, 60, 60),
-            dividerBg = Color3.fromRGB(255, 110, 110),
-            activeBg = Color3.fromRGB(190, 35, 45),
-            activeStroke = Color3.fromRGB(255, 115, 115),
-            offBg = Color3.fromRGB(38, 16, 19),
-            offStroke = Color3.fromRGB(105, 35, 40),
-            drawerBg = Color3.fromRGB(26, 11, 13),
-            drawerStroke = Color3.fromRGB(175, 40, 45),
-            slotBg = Color3.fromRGB(36, 15, 18),
-            slotStroke = Color3.fromRGB(110, 38, 42),
-            sliderBg = Color3.fromRGB(22, 9, 11),
-            accentFill = Color3.fromRGB(220, 55, 65),
-            dropdownBg = Color3.fromRGB(44, 18, 22),
-            dropdownStroke = Color3.fromRGB(220, 60, 60),
-            dropdownListBg = Color3.fromRGB(33, 13, 16),
+            gradC0 = Color3.fromRGB(45, 205, 105),
+            gradC1 = Color3.fromRGB(20, 120, 60),
+            gradC2 = Color3.fromRGB(45, 205, 105),
+            menuBg = Color3.fromRGB(12, 28, 18),
+            menuStroke = Color3.fromRGB(50, 195, 100),
+            modalBg = Color3.fromRGB(11, 25, 16),
+            modalStroke = Color3.fromRGB(50, 195, 100),
+            dividerBg = Color3.fromRGB(95, 240, 140),
+            activeBg = Color3.fromRGB(30, 155, 80),
+            activeStroke = Color3.fromRGB(110, 250, 150),
+            offBg = Color3.fromRGB(16, 36, 23),
+            offStroke = Color3.fromRGB(38, 95, 58),
+            drawerBg = Color3.fromRGB(11, 24, 15),
+            drawerStroke = Color3.fromRGB(42, 150, 78),
+            slotBg = Color3.fromRGB(15, 34, 21),
+            slotStroke = Color3.fromRGB(40, 100, 60),
+            sliderBg = Color3.fromRGB(9, 20, 13),
+            accentFill = Color3.fromRGB(45, 195, 100),
+            dropdownBg = Color3.fromRGB(18, 42, 27),
+            dropdownStroke = Color3.fromRGB(50, 195, 100),
+            dropdownListBg = Color3.fromRGB(13, 29, 19),
         }
-    elseif themeName == "Green" then
+    elseif themeName == "Fire" then
+        return {
+            mainBg = Color3.fromRGB(28, 12, 8),
+            mainStroke = Color3.fromRGB(255, 140, 50),
+            mainStrokeThick = 1.6,
+            useAccentGrad = true,
+            gradC0 = Color3.fromRGB(255, 180, 50),
+            gradC1 = Color3.fromRGB(255, 80, 20),
+            gradC2 = Color3.fromRGB(255, 180, 50),
+            menuBg = Color3.fromRGB(28, 12, 8),
+            menuStroke = Color3.fromRGB(255, 120, 40),
+            modalBg = Color3.fromRGB(25, 11, 7),
+            modalStroke = Color3.fromRGB(255, 120, 40),
+            dividerBg = Color3.fromRGB(255, 140, 50),
+            activeBg = Color3.fromRGB(220, 90, 20),
+            activeStroke = Color3.fromRGB(255, 180, 80),
+            offBg = Color3.fromRGB(35, 15, 10),
+            offStroke = Color3.fromRGB(100, 45, 20),
+            drawerBg = Color3.fromRGB(22, 10, 6),
+            drawerStroke = Color3.fromRGB(200, 80, 25),
+            slotBg = Color3.fromRGB(32, 14, 9),
+            slotStroke = Color3.fromRGB(105, 48, 22),
+            sliderBg = Color3.fromRGB(20, 9, 5),
+            accentFill = Color3.fromRGB(255, 130, 40),
+            dropdownBg = Color3.fromRGB(40, 17, 11),
+            dropdownStroke = Color3.fromRGB(255, 120, 40),
+            dropdownListBg = Color3.fromRGB(30, 13, 8),
+        }
         return {
             mainBg = Color3.fromRGB(12, 28, 18),
             mainStroke = Color3.fromRGB(95, 240, 140),
@@ -1499,7 +1610,7 @@ local function createWideMenu()
     end
 
     createInteractiveSlider("speedFmt", 16, 200, 16, Color3.fromRGB(25, 60, 35), Color3.fromRGB(40, 120, 60), Color3.fromRGB(45, 105, 60), function(val)
-        currentWalkSpeed = val
+        currentWalkSpeed = 16
         if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
             player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = val
         end
@@ -2641,25 +2752,28 @@ end, true)
         end
     end, false, 1)
 
-    createToggle(settingsScroll, "AntiLag", function(v)
-    antiLagEnabled = v
-    env.AntiLagEnabled = v
-end, false, 3)
+       createToggle(settingsScroll, "AntiLag", function(v)
+        antiLagEnabled = v
+        env.AntiLagEnabled = v
+        refreshAntiLagState()
+    end, false, 3)
 
-createToggle(settingsScroll, "RemoveVFX", function(v)
-    removeVFXEnabled = v
-    env.RemoveVFXEnabled = v
-end, false, 4)
+    createToggle(settingsScroll, "RemoveVFX", function(v)
+        removeVFXEnabled = v
+        env.RemoveVFXEnabled = v
+        refreshAntiLagState()
+    end, false, 4)
 
-    createToggle(settingsScroll, "reset", function(v)
-        autoResetEnabled = v
+
+    createToggle(settingsScroll, "GodMode", function(v)
+        godModeEnabled = v
         env.AutoResetEnabled = v
         if v then
             armSpawnGrace(1.2)
             local char = player.Character
             local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum and os.clock() >= spawnGraceUntil and isLowHealth(hum) then
-                triggerCharacterReset(hum)
+            if hum and os.clock() >= spawnGraceUntil then
+                healHumanoid(hum)
             end
         end
     end, false, 2)
