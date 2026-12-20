@@ -27,7 +27,7 @@ env.AutoVoteTurn = false
 env.OthersEspActive = false
 env.MobEspActive = false
 env.MeEspActive = false
-env.AutoResetEnabled = false
+env.GodModeEnabled = false
 env.NoClipEnabled = false
 env.FlightEnabled = false
 env.AntiLagEnabled = false
@@ -2767,7 +2767,7 @@ end, true)
 
     createToggle(settingsScroll, "GodMode", function(v)
         godModeEnabled = v
-        env.AutoResetEnabled = v
+        env.GodModeEnabled = v
         if v then
             armSpawnGrace(1.2)
             local char = player.Character
