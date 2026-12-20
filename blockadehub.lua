@@ -353,20 +353,21 @@ end
 
 task.spawn(function()
     while isSessionActive() do
-        task.wait(0.05)
+        -- чуть реже проверяем (10 раз в секунду вместо 20)
+        task.wait(0.1)
         if autoKeysMasterTurn then
             local now = os.clock()
             for _, kName in ipairs(keyOrder) do
                 local cfg = keyConfigs[kName]
                 if cfg and cfg.enabled and (now - cfg.lastPress) >= cfg.delay then
                     cfg.lastPress = now
-                    task.spawn(pressKeyCode, cfg.keyCode)
+                    -- без лишнего task.spawn: сразу жмём
+                    pressKeyCode(cfg.keyCode)
                 end
             end
         end
     end
 end)
-
 
 local function findReadyZone()
     local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
@@ -433,8 +434,8 @@ trackConnection(RunService.Heartbeat:Connect(function()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local charAlive = char and hrp and hum and hum.Health > 0
 
-    if (autoFarmTurn or autoAttackTurn) and charAlive then
-        -- Скан ворогів раз на 0.25с (не кожен кадр)
+       if (autoFarmTurn or autoAttackTurn) and charAlive then
+        -- Скан врагов раз в 0.25 с (оптимально)
         local now = os.clock()
         if now - lastEnemyScan >= 0.25 then
             lastEnemyScan = now
@@ -443,22 +444,41 @@ trackConnection(RunService.Heartbeat:Connect(function()
             local liv = workspace:FindFirstChild("Living")
             if liv then
                 local candidates = {}
-                for _, m in pairs(liv:GetChildren()) do
-                    local mHum = m:FindFirstChildOfClass("Humanoid")
-                    local mHrp = m:FindFirstChild("HumanoidRootPart")
-                    if mHum and mHum.Health > 0 and m:FindFirstChild("AI") and mHrp then
-                        table.insert(candidates, {
-                            model = m,
-                            maxHp = mHum.MaxHealth or 0,
-                            curHp = mHum.Health or 0,
-                            dist = (mHrp.Position - hrp.Position).Magnitude
-                        })
+
+                for _, m in ipairs(liv:GetChildren()) do
+                    -- Игнорируем не-модели и игроков
+                    if m:IsA("Model") and m ~= char and not Players:GetPlayerFromCharacter(m) then
+                        local mHum = m:FindFirstChildOfClass("Humanoid")
+                        local mHrp = m:FindFirstChild("HumanoidRootPart")
+
+                        if mHum and mHum.Health > 0 and mHrp then
+                            -- Явно враг: есть AI или имя типа skibidi/toilet/enemy/mob
+                            local isMob = false
+                            if m:FindFirstChild("AI") then
+                                isMob = true
+                            else
+                                local lowerName = m.Name:lower()
+                                if lowerName:find("skibidi") or lowerName:find("toilet") or lowerName:find("enemy") or lowerName:find("mob") then
+                                    isMob = true
+                                end
+                            end
+
+                            if isMob then
+                                local dist = (mHrp.Position - hrp.Position).Magnitude
+                                table.insert(candidates, {
+                                    model = m,
+                                    maxHp = mHum.MaxHealth or 0,
+                                    curHp = mHum.Health or 0,
+                                    dist = dist
+                                })
+                            end
+                        end
                     end
                 end
 
                 if #candidates > 0 then
                     if prioritizeStrongEnemies then
-                        -- Сильні спочатку (MaxHealth ↓), потім добиваємо пошкоджених, потім найближчі
+                        -- Сначала самые "толстые" по MaxHealth, затем по текущему HP, потом по дистанции
                         table.sort(candidates, function(a, b)
                             if a.maxHp ~= b.maxHp then
                                 return a.maxHp > b.maxHp
@@ -469,10 +489,12 @@ trackConnection(RunService.Heartbeat:Connect(function()
                             return a.dist < b.dist
                         end)
                     else
+                        -- Без приоритета: просто ближайший
                         table.sort(candidates, function(a, b)
                             return a.dist < b.dist
                         end)
                     end
+
                     cachedTarget = candidates[1].model
                 end
             end
