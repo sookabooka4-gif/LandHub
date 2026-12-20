@@ -921,41 +921,7 @@ local function refreshAntiLagState()
 
     if shouldDisableVFX then
         if not antiLagConn then
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                disableVFXObject(obj)
-            end
-            antiLagConn = trackConnection(workspace.DescendantAdded:Connect(function(obj)
-                if antiLagEnabled or removeVFXEnabled then
-                    disableVFXObject(obj)
-                end
-            end))
-        end
-    else
-        if antiLagConn then
-            antiLagConn:Disconnect()
-            antiLagConn = nil
-        end
-        restoreVFXObjects()
-    end
-
-    if shouldLowerQuality then
-        if not antiLagOriginalQuality then
-            pcall(function()
-                antiLagOriginalQuality = settings().Rendering.QualityLevel
-                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-            end)
-        end
-    else
-        if antiLagOriginalQuality then
-            pcall(function()
-                settings().Rendering.QualityLevel = antiLagOriginalQuality
-            end)
-            antiLagOriginalQuality = nil
-        end
-    end
-end
-
-    for _, obj in ipairs(workspace:GetDescendants()) do
+               for _, obj in ipairs(workspace:GetDescendants()) do
         safeDisable(obj)
     end
 
@@ -965,6 +931,17 @@ end
         end)
     end
 end
+
+task.spawn(function()
+    while isSessionActive() do
+        if antiLagEnabled or removeVFXEnabled then
+            applyAntiLag()
+            task.wait(5)
+        else
+            task.wait(1)
+        end
+    end
+end)
 
 task.spawn(function()
     while isSessionActive() do
@@ -1336,7 +1313,35 @@ local function getThemePalette(themeName)
             dropdownStroke = Color3.fromRGB(155, 70, 245),
             dropdownListBg = Color3.fromRGB(25, 15, 39),
         }
-    elseif themeName == "Red" then
+     elseif themeName == "Red" then
+        return {
+            mainBg = Color3.fromRGB(32, 12, 14),
+            mainStroke = Color3.fromRGB(255, 110, 110),
+            mainStrokeThick = 1.5,
+            useAccentGrad = true,
+            gradC0 = Color3.fromRGB(235, 55, 55),
+            gradC1 = Color3.fromRGB(150, 20, 25),
+            gradC2 = Color3.fromRGB(235, 55, 55),
+            menuBg = Color3.fromRGB(32, 12, 14),
+            menuStroke = Color3.fromRGB(220, 60, 60),
+            modalBg = Color3.fromRGB(28, 11, 13),
+            modalStroke = Color3.fromRGB(220, 60, 60),
+            dividerBg = Color3.fromRGB(255, 110, 110),
+            activeBg = Color3.fromRGB(190, 35, 45),
+            activeStroke = Color3.fromRGB(255, 115, 115),
+            offBg = Color3.fromRGB(38, 16, 19),
+            offStroke = Color3.fromRGB(105, 35, 40),
+            drawerBg = Color3.fromRGB(26, 11, 13),
+            drawerStroke = Color3.fromRGB(175, 40, 45),
+            slotBg = Color3.fromRGB(36, 15, 18),
+            slotStroke = Color3.fromRGB(110, 38, 42),
+            sliderBg = Color3.fromRGB(22, 9, 11),
+            accentFill = Color3.fromRGB(220, 55, 65),
+            dropdownBg = Color3.fromRGB(44, 18, 22),
+            dropdownStroke = Color3.fromRGB(220, 60, 60),
+            dropdownListBg = Color3.fromRGB(33, 13, 16),
+        }
+    elseif themeName == "Green" then
          elseif themeName == "Green" then
         return {
             mainBg = Color3.fromRGB(12, 28, 18),
@@ -1366,32 +1371,32 @@ local function getThemePalette(themeName)
             dropdownListBg = Color3.fromRGB(13, 29, 19),
         }
     elseif themeName == "Fire" then
-        return {
-            mainBg = Color3.fromRGB(28, 12, 8),
-            mainStroke = Color3.fromRGB(255, 140, 50),
-            mainStrokeThick = 1.6,
+               return {
+            mainBg = Color3.fromRGB(12, 28, 18),
+            mainStroke = Color3.fromRGB(95, 240, 140),
+            mainStrokeThick = 1.5,
             useAccentGrad = true,
-            gradC0 = Color3.fromRGB(255, 180, 50),
-            gradC1 = Color3.fromRGB(255, 80, 20),
-            gradC2 = Color3.fromRGB(255, 180, 50),
-            menuBg = Color3.fromRGB(28, 12, 8),
-            menuStroke = Color3.fromRGB(255, 120, 40),
-            modalBg = Color3.fromRGB(25, 11, 7),
-            modalStroke = Color3.fromRGB(255, 120, 40),
-            dividerBg = Color3.fromRGB(255, 140, 50),
-            activeBg = Color3.fromRGB(220, 90, 20),
-            activeStroke = Color3.fromRGB(255, 180, 80),
-            offBg = Color3.fromRGB(35, 15, 10),
-            offStroke = Color3.fromRGB(100, 45, 20),
-            drawerBg = Color3.fromRGB(22, 10, 6),
-            drawerStroke = Color3.fromRGB(200, 80, 25),
-            slotBg = Color3.fromRGB(32, 14, 9),
-            slotStroke = Color3.fromRGB(105, 48, 22),
-            sliderBg = Color3.fromRGB(20, 9, 5),
-            accentFill = Color3.fromRGB(255, 130, 40),
-            dropdownBg = Color3.fromRGB(40, 17, 11),
-            dropdownStroke = Color3.fromRGB(255, 120, 40),
-            dropdownListBg = Color3.fromRGB(30, 13, 8),
+            gradC0 = Color3.fromRGB(45, 205, 105),
+            gradC1 = Color3.fromRGB(20, 120, 60),
+            gradC2 = Color3.fromRGB(45, 205, 105),
+            menuBg = Color3.fromRGB(12, 28, 18),
+            menuStroke = Color3.fromRGB(50, 195, 100),
+            modalBg = Color3.fromRGB(11, 25, 16),
+            modalStroke = Color3.fromRGB(50, 195, 100),
+            dividerBg = Color3.fromRGB(95, 240, 140),
+            activeBg = Color3.fromRGB(30, 155, 80),
+            activeStroke = Color3.fromRGB(110, 250, 150),
+            offBg = Color3.fromRGB(16, 36, 23),
+            offStroke = Color3.fromRGB(38, 95, 58),
+            drawerBg = Color3.fromRGB(11, 24, 15),
+            drawerStroke = Color3.fromRGB(42, 150, 78),
+            slotBg = Color3.fromRGB(15, 34, 21),
+            slotStroke = Color3.fromRGB(40, 100, 60),
+            sliderBg = Color3.fromRGB(9, 20, 13),
+            accentFill = Color3.fromRGB(45, 195, 100),
+            dropdownBg = Color3.fromRGB(18, 42, 27),
+            dropdownStroke = Color3.fromRGB(50, 195, 100),
+            dropdownListBg = Color3.fromRGB(13, 29, 19),
         }
         return {
             mainBg = Color3.fromRGB(12, 28, 18),
@@ -1610,7 +1615,7 @@ local function createWideMenu()
     end
 
     createInteractiveSlider("speedFmt", 16, 200, 16, Color3.fromRGB(25, 60, 35), Color3.fromRGB(40, 120, 60), Color3.fromRGB(45, 105, 60), function(val)
-        currentWalkSpeed = 16
+        currentWalkSpeed = val
         if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
             player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = val
         end
