@@ -223,13 +223,13 @@ _G.FlightEnabled = false
 local noclipConnection
 local flightStrokeRef, noclipStrokeRef
 
--- [СОСТОЯНИЯ AUTO RESET / БЕСМЕРТИЕ ПРИ ОЧЕНЬ МАЛОМ HP]
+-- [СОСТОЯНИЯ AUTO RESET / ГОДМОД ПО HP]
 local autoResetEnabled = false
-local lowHpThreshold = 3
-local godModeEnabled = false
-local godModeHpPercent = 30 -- порог по умолчанию
-local spawnGraceUntil = 0
-local resetDebounce = false
+local lowHpThreshold = 3              -- запасной минимальный порог в HP (если GodMode выключен)
+local godModeEnabled = false          -- включен ли GodMode
+local godModeHpPercent = 30           -- % HP, ниже которого срабатывает GodMode
+local spawnGraceUntil = 0             -- защита сразу после респавна
+local resetDebounce = false           -- защита от спама ресетом
 local healthConn = nil
 
 local function armSpawnGrace(duration)
@@ -237,13 +237,17 @@ local function armSpawnGrace(duration)
 end
 
 local function isLowHealth(hum)
-    if not hum or hum.Health <= 0 then return false end
+    if not hum or hum.Health <= 0 then
+        return false
+    end
 
     local effectiveThreshold
 
     if godModeEnabled and hum.MaxHealth > 0 then
+        -- порог из слайдера в процентах
         effectiveThreshold = math.floor(hum.MaxHealth * (godModeHpPercent / 100))
     else
+        -- старый порог по фиксированному числу HP
         effectiveThreshold = lowHpThreshold
         if hum.MaxHealth > 0 then
             effectiveThreshold = math.max(lowHpThreshold, math.floor(hum.MaxHealth * 0.03))
@@ -274,12 +278,9 @@ local function bindHumanoidHealthWatch(character)
     local hum = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
     if not hum then return end
 
+    -- авто-ресет только в RunService.Stepped, здесь не трогаем HP
     healthConn = trackConnection(hum.HealthChanged:Connect(function(_)
-        if not isSessionActive() or not autoResetEnabled then return end
-        if os.clock() < spawnGraceUntil then return end
-        if isLowHealth(hum) then
-            triggerCharacterReset(hum)
-        end
+        -- оставлено пустым специально
     end))
 end
 
@@ -2682,7 +2683,7 @@ end, false, 4)
     end
 end, false, 6)
 
-    -- Слайдер порога HP для GodMode
+-- Слайдер порога HP для GodMode
 do
     local item = Instance.new("Frame")
     item.Size = UDim2.new(1, 0, 0, 24)
@@ -2724,33 +2725,35 @@ do
 
     local dragging = false
 
-    local function updateFromInput(input)
+    local function updateFromPos(x)
         local sizeX = item.AbsoluteSize.X
         if sizeX <= 0 then return end
-        local rel = math.clamp((input.Position.X - item.AbsolutePosition.X) / sizeX, 0, 1)
-        godModeHpPercent = math.floor(rel * 99) + 1 -- от 1 до 100
+        local rel = math.clamp((x - item.AbsolutePosition.X) / sizeX, 0, 1)
+
+        -- порог от 10 до 70%
+        godModeHpPercent = math.floor(rel * 60) + 10
         fill.Size = UDim2.new(rel, 0, 1, 0)
         lbl.Text = "HP Threshold: " .. godModeHpPercent .. "%"
     end
 
     item.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
+        or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
-            updateFromInput(input)
+            updateFromPos(input.Position.X)
         end
     end)
 
-    UserInputService.InputChanged:Connect(function(input)
+    item.InputChanged:Connect(function(input)
         if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch) then
-            updateFromInput(input)
+        or input.UserInputType == Enum.UserInputType.Touch) then
+            updateFromPos(input.Position.X)
         end
     end)
 
-    UserInputService.InputEnded:Connect(function(input)
+    item.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
+        or input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
     end)
