@@ -921,7 +921,7 @@ local function refreshAntiLagState()
 
     if shouldDisableVFX then
         if not antiLagConn then
-               for _, obj in ipairs(workspace:GetDescendants()) do
+         for _, obj in ipairs(workspace:GetDescendants()) do
         safeDisable(obj)
     end
 
@@ -941,18 +941,7 @@ task.spawn(function()
             task.wait(1)
         end
     end
-end)
-
-task.spawn(function()
-    while isSessionActive() do
-        if antiLagEnabled or removeVFXEnabled then
-            applyAntiLag()
-            task.wait(5)
-        else
-            task.wait(1)
-        end
-    end
-end)
+end)         
 
 trackConnection(RunService.Stepped:Connect(function()
     if not isSessionActive() then return end
@@ -1342,7 +1331,6 @@ local function getThemePalette(themeName)
             dropdownListBg = Color3.fromRGB(33, 13, 16),
         }
     elseif themeName == "Green" then
-         elseif themeName == "Green" then
         return {
             mainBg = Color3.fromRGB(12, 28, 18),
             mainStroke = Color3.fromRGB(95, 240, 140),
