@@ -320,11 +320,14 @@ _G.FlightEnabled = false
 local noclipConnection
 local flightStrokeRef, noclipStrokeRef
 
--- [СОСТОЯНИЯ GODMODE]
-local godModeEnabled = false
-local godModeHealInterval = 0.1
-local lastGodModeHeal = 0
-local isHealing = false
+-- [SECOND CHANCE]
+local secondChanceEnabled = false
+local secondChancePercent = math.clamp(
+    tonumber(config.sliders.secondChancePercent) or 25,
+    1,
+    100
+)
+
 local spawnGraceUntil = 0
 local resetDebounce = false
 local healthConn = nil
@@ -333,25 +336,20 @@ local function armSpawnGrace(duration)
     spawnGraceUntil = os.clock() + (duration or 1.2)
 end
 
-local function isLowHealth(hum)
-    if not hum or hum.Health <= 0 then return false end
-    local effectiveThreshold = math.max(3, math.floor(hum.MaxHealth * 0.03))
-    return hum.Health <= effectiveThreshold
-end
-
 local function triggerCharacterReset(hum)
-    if resetDebounce or not hum or hum.Health <= 0 then return end
-    resetDebounce = true
-    pcall(function() hum.Health = 0 end)
-    task.delay(1.5, function() resetDebounce = false end)
-end
+    if resetDebounce or not hum or hum.Health <= 0 then
+        return
+    end
 
-local function healHumanoid(hum)
-    if isHealing or not hum or hum.Health <= 0 then return end
-    if hum.Health >= hum.MaxHealth then return end
-    isHealing = true
-    pcall(function() hum.Health = hum.MaxHealth end)
-    isHealing = false
+    resetDebounce = true
+
+    pcall(function()
+        hum.Health = 0
+    end)
+
+    task.delay(1.5, function()
+        resetDebounce = false
+    end)
 end
 
 local function bindHumanoidHealthWatch(character)
@@ -359,31 +357,41 @@ local function bindHumanoidHealthWatch(character)
         healthConn:Disconnect()
         healthConn = nil
     end
+
+    resetDebounce = false
     armSpawnGrace(1.2)
 
-    local hum = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
-    if not hum then return end
+    local hum = character:FindFirstChildOfClass("Humanoid")
+        or character:WaitForChild("Humanoid", 5)
 
-    healthConn = trackConnection(hum.HealthChanged:Connect(function(newHealth)
-        if not isSessionActive() or not godModeEnabled then return end
-        if os.clock() < spawnGraceUntil then return end
+    if not hum then
+        return
+    end
 
-        -- 1) Спочатку плавне лікування
-        if newHealth > 0 and newHealth < hum.MaxHealth then
-            healHumanoid(hum)
-        end
+    healthConn = trackConnection(
+        hum.HealthChanged:Connect(function(newHealth)
+            if not isSessionActive() then return end
+            if not secondChanceEnabled then return end
+            if os.clock() < spawnGraceUntil then return end
+            if newHealth <= 0 then return end
 
-        -- 2) Fallback: якщо все одно мало HP — ресет
-        if isLowHealth(hum) then
-            triggerCharacterReset(hum)
-        end
-    end))
+            local threshold = hum.MaxHealth * (secondChancePercent / 100)
+
+            if newHealth <= threshold then
+                triggerCharacterReset(hum)
+            end
+        end)
+    )
 end
-
 
 if player.Character then
     bindHumanoidHealthWatch(player.Character)
 end
+
+trackConnection(player.CharacterAdded:Connect(function(character)
+    resetDebounce = false
+    bindHumanoidHealthWatch(character)
+end))
 
 -- [ПЕРЕМЕННЫЕ ДЛЯ АВТОГОЛОСОВАНИЯ]
 local autoVoteTurn = false
@@ -1060,16 +1068,6 @@ trackConnection(RunService.Stepped:Connect(function()
                     hum.JumpPower = currentJumpPower
                 end
             end
-
-            if godModeEnabled and os.clock() >= spawnGraceUntil then
-                local now = os.clock()
-                if now - lastGodModeHeal >= godModeHealInterval then
-                    lastGodModeHeal = now
-                    healHumanoid(hum)
-                end
-            end
-        end
-    end
     if workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView ~= currentFOV then
         workspace.CurrentCamera.FieldOfView = currentFOV
     end
@@ -2897,19 +2895,15 @@ end, true)
         refreshAntiLagState()
     end, false, 4)
 
+    createToggle(settingsScroll, "SecondChance", function(v)
+    secondChanceEnabled = v
+    env.GodModeEnabled = v
 
-    createToggle(settingsScroll, "GodMode", function(v)
-        godModeEnabled = v
-        env.GodModeEnabled = v
-        if v then
-            armSpawnGrace(1.2)
-            local char = player.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if hum and os.clock() >= spawnGraceUntil then
-                healHumanoid(hum)
-            end
-        end
-    end, false, 2)
+    if v then
+        armSpawnGrace(1.2)
+        resetDebounce = false
+    end
+        end, false, 2)
 
     local function createDropdownMenu(optionsList, getCurrentId, getOptionLabel, getHeaderLabel, onSelectOption, orderIdx)
         local isOpen = false
