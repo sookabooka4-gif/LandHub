@@ -1,5 +1,5 @@
 --[[ 
-    LandHub (VaisHub Complete) v2.0 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
+    LandHub (VaisHub Complete) v2.1 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
 -- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
@@ -400,37 +400,115 @@ local function pickReadyGoal(zonePart)
     return zonePart.Position + Vector3.new(math.cos(angle) * offset, 0, math.sin(angle) * offset)
 end
 
+-- Auto Ready: ждём завершения голосования, затем телепортируемся на чекпоинт.
+local readySawVoteScreen = false
+local readyTeleportedForVote = false
+
+local function getVoteScreen()
+    local pg = player:FindFirstChildOfClass("PlayerGui")
+    local play = pg and pg:FindFirstChild("Play")
+    return play and play:FindFirstChild("VoteScreen") or nil
+end
+
 local function stepAutoReadyWalk()
     if not autoReadyTurn then
         readyGoalPos = nil
+        readySawVoteScreen = false
+        readyTeleportedForVote = false
         return
     end
+
+    local voteScreen = getVoteScreen()
+    if voteScreen and voteScreen.Visible then
+        -- Голосование ещё идёт: стоим на месте и ждём его окончания.
+        readySawVoteScreen = true
+        readyTeleportedForVote = false
+        return
+    end
+
+    -- Не телепортируемся при запуске скрипта посреди раунда:
+    -- сначала нужно увидеть активное голосование, а затем его закрытие.
+    if not readySawVoteScreen or readyTeleportedForVote then
+        return
+    end
+
     if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then
         cachedReadyZone = findReadyZone()
-        readyGoalPos = nil
     end
-    if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then return end
+    if not cachedReadyZone then return end
 
     local char = player.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hum or not hrp or hum.Health <= 0 then return end
 
-    local zoneDist = (cachedReadyZone.Position - hrp.Position).Magnitude
-    if zoneDist > 250 then return end
+    -- Небольшой подъём над поверхностью, чтобы персонаж не застрял в детали.
+    hrp.CFrame = cachedReadyZone.CFrame * CFrame.new(0, cachedReadyZone.Size.Y / 2 + 3, 0)
+    readyTeleportedForVote = true
+end
 
-    if not readyGoalPos or (readyGoalPos - cachedReadyZone.Position).Magnitude > 12 then
-        readyGoalPos = pickReadyGoal(cachedReadyZone)
+-- Автоматические нажатия Skip Heli и Continue после MODE FAILED.
+local function isGuiTreeVisible(obj)
+    local current = obj
+    while current and current ~= player:FindFirstChildOfClass("PlayerGui") do
+        if current:IsA("GuiObject") and not current.Visible then
+            return false
+        end
+        current = current.Parent
     end
+    return true
+end
 
-    if readyGoalPos and (readyGoalPos - hrp.Position).Magnitude > 2.5 then
-        local now = os.clock()
-        if now - lastMoveIssueTime >= 0.25 then
-            lastMoveIssueTime = now
-            hum:MoveTo(readyGoalPos)
+local function findVisibleButtonByText(root, wantedText)
+    if not root then return nil end
+    for _, obj in ipairs(root:GetDescendants()) do
+        if obj:IsA("TextButton") and isGuiTreeVisible(obj) then
+            local buttonText = string.lower((obj.Text or ""):gsub("%s+", " ")):gsub("^%s+", ""):gsub("%s+$", "")
+            if buttonText == wantedText then
+                return obj
+            end
         end
     end
+    return nil
 end
+
+local function modeFailedIsVisible(root)
+    if not root then return false end
+    for _, obj in ipairs(root:GetDescendants()) do
+        if obj:IsA("TextLabel") and isGuiTreeVisible(obj) then
+            local labelText = string.upper(obj.Text or "")
+            if labelText:find("MODE FAILED", 1, true) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+task.spawn(function()
+    local lastSkipClick = 0
+    local lastContinueClick = 0
+
+    while isSessionActive() do
+        task.wait(0.2)
+        local pg = player:FindFirstChildOfClass("PlayerGui")
+        if pg then
+            local skipButton = findVisibleButtonByText(pg, "skip heli")
+            if skipButton and (os.clock() - lastSkipClick) > 1 then
+                lastSkipClick = os.clock()
+                pcall(function() skipButton:Activate() end)
+            end
+
+            if modeFailedIsVisible(pg) then
+                local continueButton = findVisibleButtonByText(pg, "continue")
+                if continueButton and (os.clock() - lastContinueClick) > 1 then
+                    lastContinueClick = os.clock()
+                    pcall(function() continueButton:Activate() end)
+                end
+            end
+        end
+    end
+end)
 
 -- Логика Авто-Фарма + Авто-Атака + лёгкий Auto Ready
 trackConnection(RunService.Heartbeat:Connect(function()
@@ -2181,6 +2259,8 @@ local function createCenterModal()
         autoReadyTurn = v
         env.AutoReadyTurn = v
         readyGoalPos = nil
+        readySawVoteScreen = false
+        readyTeleportedForVote = false
         if v then
             cachedReadyZone = findReadyZone()
             stepAutoReadyWalk()
