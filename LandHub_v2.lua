@@ -3816,3 +3816,46 @@ local function createCenterModal()
         expandStroke = expandStroke
     }
 end
+
+-- ==========================================
+-- [ЗАПУСК ЦЕНТРАЛЬНОГО ОКНА]
+-- ==========================================
+
+local centerModal, centerStroke, centerRefs = createCenterModal()
+
+local modalOpening = false
+
+btnFolder.MouseButton1Click:Connect(function()
+    if modalOpening then
+        return
+    end
+
+    modalOpening = true
+
+    if centerModal.Visible then
+        local closeTween = TweenService:Create(
+            centerModal,
+            TweenInfo.new(0.2, Enum.EasingStyle.Exponential, Enum.EasingDirection.In),
+            {Size = UDim2.new(0, 0, 0, 0)}
+        )
+
+        closeTween:Play()
+        closeTween.Completed:Wait()
+
+        centerModal.Visible = false
+    else
+        centerModal.Visible = true
+        centerModal.Size = UDim2.new(0, 0, 0, 0)
+
+        local openTween = TweenService:Create(
+            centerModal,
+            TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+            {Size = getModalTargetSize()}
+        )
+
+        openTween:Play()
+        openTween.Completed:Wait()
+    end
+
+    modalOpening = false
+end)
