@@ -1,10 +1,8 @@
---[[
-    LandHub (VaisHub Complete) v2.0
-    Auto Ready + Auto Farm + Auto Attack
-    Second Chance + Auto Button
+--[[ 
+    LandHub (VaisHub Complete) v1.3 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
--- [ИЗОЛЯЦИЯ СЕССИИ]
+-- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
 local env = (type(getgenv) == "function" and getgenv()) or _G
 env.LandHubResetToken = (tonumber(env.LandHubResetToken) or 0) + 1
 local currentSessionToken = env.LandHubResetToken
@@ -14,7 +12,6 @@ if type(env.LandHubSessionCleanup) == "function" then
 end
 
 local sessionConnections = {}
-
 local function trackConnection(conn)
     if conn then
         table.insert(sessionConnections, conn)
@@ -40,9 +37,7 @@ local antiLagEnabled = false
 local removeVFXEnabled = false
 
 if env.VaisAntiAfkConnection then
-    pcall(function()
-        env.VaisAntiAfkConnection:Disconnect()
-    end)
+    pcall(function() env.VaisAntiAfkConnection:Disconnect() end)
     env.VaisAntiAfkConnection = nil
 end
 
@@ -72,75 +67,9 @@ local VIM = game:GetService("VirtualInputManager")
 local player = Players.LocalPlayer
 local guiName = "VaisHubComplete"
 
--- [СОХРАНЕНИЕ НАСТРОЕК]
-local CONFIG_FILE = "LandHub_v2_config.json"
-
-local config = {
-    theme = "Black",
-    language = "en",
-    voteMode = "Normal",
-    toggles = {},
-    sliders = {},
-    keys = {},
-    autoKeysMaster = false
-}
-
-local function loadConfig()
-    if type(readfile) ~= "function"
-        or type(isfile) ~= "function" then
-        return
-    end
-
-    local ok, raw = pcall(function()
-        if isfile(CONFIG_FILE) then
-            return readfile(CONFIG_FILE)
-        end
-    end)
-
-    if ok and type(raw) == "string" and raw ~= "" then
-        local decodedOk, decoded = pcall(function()
-            return HttpService:JSONDecode(raw)
-        end)
-
-        if decodedOk and type(decoded) == "table" then
-            for k, v in pairs(decoded) do
-                config[k] = v
-            end
-        end
-    end
-end
-
-local savePending = false
-
-local function saveConfig()
-    if type(writefile) ~= "function" or savePending then
-        return
-    end
-
-    savePending = true
-
-    task.delay(0.35, function()
-        savePending = false
-
-        pcall(function()
-            writefile(
-                CONFIG_FILE,
-                HttpService:JSONEncode(config)
-            )
-        end)
-    end)
-end
-
-loadConfig()
-
--- [ОЧИСТКА СТАРОГО GUI]
+-- [ОЧИСТКА]
 for _, oldGui in ipairs(CoreGui:GetChildren()) do
-    if oldGui.Name == guiName
-        or oldGui.Name == "ExactCenteredBar"
-        or oldGui.Name == "CleanMiniBar"
-        or oldGui.Name == "ExactBottomBar"
-        or oldGui.Name == "VaisLoadingScreenTransparent" then
-
+    if oldGui.Name == guiName or oldGui.Name == "ExactCenteredBar" or oldGui.Name == "CleanMiniBar" or oldGui.Name == "ExactBottomBar" or oldGui.Name == "VaisLoadingScreenTransparent" then
         oldGui:Destroy()
     end
 end
@@ -148,7 +77,6 @@ end
 -- ==========================================
 -- [ЭКРАН ЗАГРУЗКИ]
 -- ==========================================
-
 local LoadingGui = Instance.new("ScreenGui")
 LoadingGui.Name = "VaisLoadingScreenTransparent"
 LoadingGui.Parent = CoreGui
@@ -227,24 +155,13 @@ barFillCorner.Parent = BarFill
 
 local function setStage(progressVal, statusText)
     StatusLabel.Text = statusText
-
-    TweenService:Create(
-        BarFill,
-        TweenInfo.new(
-            0.35,
-            Enum.EasingStyle.Exponential,
-            Enum.EasingDirection.Out
-        ),
-        {
-            Size = UDim2.new(progressVal, 0, 1, 0)
-        }
-    ):Play()
+    TweenService:Create(BarFill, TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {
+        Size = UDim2.new(progressVal, 0, 1, 0)
+    }):Play()
 end
 
 setStage(0.15, "Checking game services...")
-pcall(function()
-    local _ = Players.LocalPlayer
-end)
+pcall(function() local _ = Players.LocalPlayer end)
 task.wait(0.25)
 
 setStage(0.40, "Waiting for character...")
@@ -255,7 +172,6 @@ task.wait(0.25)
 setStage(0.70, "Preloading assets...")
 pcall(function()
     local assets = workspace:GetChildren()
-
     if #assets > 0 then
         ContentProvider:PreloadAsync({assets[1]})
     end
@@ -268,169 +184,28 @@ task.wait(0.3)
 setStage(1.00, "Loaded successfully!")
 task.wait(0.4)
 
-local fadeInfo = TweenInfo.new(
-    0.5,
-    Enum.EasingStyle.Quad,
-    Enum.EasingDirection.Out
-)
-
-TweenService:Create(
-    LoadCard,
-    fadeInfo,
-    {BackgroundTransparency = 1}
-):Play()
-
-TweenService:Create(
-    loadCardStroke,
-    fadeInfo,
-    {Transparency = 1}
-):Play()
-
-TweenService:Create(
-    LoadTitleLabel,
-    fadeInfo,
-    {TextTransparency = 1}
-):Play()
-
-TweenService:Create(
-    StatusLabel,
-    fadeInfo,
-    {TextTransparency = 1}
-):Play()
-
-TweenService:Create(
-    BarBg,
-    fadeInfo,
-    {BackgroundTransparency = 1}
-):Play()
-
-TweenService:Create(
-    BarFill,
-    fadeInfo,
-    {BackgroundTransparency = 1}
-):Play()
-
+local fadeInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+TweenService:Create(LoadCard, fadeInfo, {BackgroundTransparency = 1}):Play()
+TweenService:Create(loadCardStroke, fadeInfo, {Transparency = 1}):Play()
+TweenService:Create(LoadTitleLabel, fadeInfo, {TextTransparency = 1}):Play()
+TweenService:Create(StatusLabel, fadeInfo, {TextTransparency = 1}):Play()
+TweenService:Create(BarBg, fadeInfo, {BackgroundTransparency = 1}):Play()
+TweenService:Create(BarFill, fadeInfo, {BackgroundTransparency = 1}):Play()
 task.wait(0.5)
 LoadingGui:Destroy()
 
--- ==========================================
--- [ГЛАВНЫЙ КОНТЕЙНЕР]
--- ==========================================
 
+-- ==========================================
+-- [ГЛАВНЫЙ КОНТЕЙНЕР ЧИТА]
+-- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = guiName
 ScreenGui.Parent = CoreGui
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
--- [УВЕДОМЛЕНИЯ]
-local toastHolder = Instance.new("Frame")
-toastHolder.Name = "LandHubNotifications"
-toastHolder.Size = UDim2.new(0, 280, 0, 220)
-toastHolder.Position = UDim2.new(1, -16, 0, 16)
-toastHolder.AnchorPoint = Vector2.new(1, 0)
-toastHolder.BackgroundTransparency = 1
-toastHolder.Parent = ScreenGui
-
-local toastLayout = Instance.new("UIListLayout")
-toastLayout.Padding = UDim.new(0, 6)
-toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-toastLayout.Parent = toastHolder
-
-local function notify(message, duration)
-    local toast = Instance.new("Frame")
-    toast.Size = UDim2.new(1, 0, 0, 40)
-    toast.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
-    toast.BackgroundTransparency = 0.08
-    toast.BorderSizePixel = 0
-    toast.Parent = toastHolder
-
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 7)
-    c.Parent = toast
-
-    local s = Instance.new("UIStroke")
-    s.Color = Color3.fromRGB(0, 205, 185)
-    s.Thickness = 1.1
-    s.Parent = toast
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -16, 1, 0)
-    label.Position = UDim2.new(0, 8, 0, 0)
-    label.BackgroundTransparency = 1
-    label.Text = tostring(message)
-    label.TextColor3 = Color3.fromRGB(240, 240, 240)
-    label.TextSize = 12
-    label.Font = Enum.Font.GothamMedium
-    label.TextWrapped = true
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = toast
-
-    task.delay(duration or 2.5, function()
-        if toast and toast.Parent then
-            toast:Destroy()
-        end
-    end)
-end
-
--- [FPS / PING]
-local statsLabel = Instance.new("TextLabel")
-statsLabel.Name = "LandHubStats"
-statsLabel.Size = UDim2.new(0, 155, 0, 25)
-statsLabel.Position = UDim2.new(0, 14, 0, 14)
-statsLabel.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-statsLabel.BackgroundTransparency = 0.15
-statsLabel.TextColor3 = Color3.fromRGB(235, 235, 235)
-statsLabel.TextSize = 12
-statsLabel.Font = Enum.Font.GothamBold
-statsLabel.Text = "FPS: -- | Ping: --"
-statsLabel.Parent = ScreenGui
-
-local statsCorner = Instance.new("UICorner")
-statsCorner.CornerRadius = UDim.new(0, 6)
-statsCorner.Parent = statsLabel
-
-local statsStroke = Instance.new("UIStroke")
-statsStroke.Color = Color3.fromRGB(0, 205, 185)
-statsStroke.Thickness = 1
-statsStroke.Parent = statsLabel
-
-local fpsFrames, fpsTime, fpsValue = 0, 0, 0
-
-trackConnection(RunService.RenderStepped:Connect(function(dt)
-    fpsFrames += 1
-    fpsTime += dt
-
-    if fpsTime >= 0.5 then
-        fpsValue = math.floor(
-            fpsFrames / math.max(fpsTime, 0.001) + 0.5
-        )
-
-        fpsFrames = 0
-        fpsTime = 0
-
-        local ping = "--"
-
-        pcall(function()
-            local item = game:GetService("Stats")
-                .Network.ServerStatsItem:FindFirstChild("Data Ping")
-
-            if item then
-                ping = item:GetValueString():gsub(" ms", "")
-            end
-        end)
-
-        statsLabel.Text = string.format(
-            "FPS: %d | Ping: %s ms",
-            fpsValue,
-            tostring(ping)
-        )
-    end
-end))
-
 local function isSessionActive()
-    return env.LandHubResetToken == currentSessionToken
-        and ScreenGui.Parent ~= nil
+    return env.LandHubResetToken == currentSessionToken and ScreenGui.Parent ~= nil
 end
 
 local flying = false
@@ -438,16 +213,7 @@ local flightSpeed = 100
 local currentWalkSpeed = 16
 local currentJumpPower = 50
 local currentFOV = 70
-
-local keys = {
-    W = false,
-    S = false,
-    A = false,
-    D = false,
-    Space = false,
-    LeftControl = false
-}
-
+local keys = {W = false, S = false, A = false, D = false, Space = false, LeftControl = false}
 local bv, bg
 local sliderDraggingActive = false
 
@@ -457,13 +223,14 @@ _G.FlightEnabled = false
 local noclipConnection
 local flightStrokeRef, noclipStrokeRef
 
--- [SECOND CHANCE]
-local secondChanceEnabled = false
-local secondChancePercent = tonumber(config.secondChancePercent) or 20
-secondChancePercent = math.clamp(secondChancePercent, 1, 100)
+-- [СОСТОЯНИЯ SECOND CHANCE]
+local godModeEnabled = false
+
+-- Порог срабатывания в процентах HP.
+-- Например, 30 означает срабатывание при 30% здоровья.
+local secondChanceThreshold = 30
 
 local spawnGraceUntil = 0
-local resetDebounce = false
 local healthConn = nil
 
 local function armSpawnGrace(duration)
@@ -471,18 +238,10 @@ local function armSpawnGrace(duration)
 end
 
 local function triggerCharacterReset(hum)
-    if resetDebounce or not hum or hum.Health <= 0 then
-        return
-    end
-
-    resetDebounce = true
+    if not hum or hum.Health <= 0 then return end
 
     pcall(function()
         hum.Health = 0
-    end)
-
-    task.delay(1.5, function()
-        resetDebounce = false
     end)
 end
 
@@ -497,26 +256,21 @@ local function bindHumanoidHealthWatch(character)
     local hum = character:FindFirstChildOfClass("Humanoid")
         or character:WaitForChild("Humanoid", 5)
 
-    if not hum then
-        return
-    end
+    if not hum then return end
+
+    local alreadyTriggered = false
 
     healthConn = trackConnection(hum.HealthChanged:Connect(function(newHealth)
-        if not isSessionActive() or not secondChanceEnabled then
-            return
-        end
+        if not isSessionActive() or not godModeEnabled then return end
+        if alreadyTriggered then return end
+        if os.clock() < spawnGraceUntil then return end
+        if hum.MaxHealth <= 0 then return end
+        if newHealth <= 0 then return end
 
-        if os.clock() < spawnGraceUntil then
-            return
-        end
+        local hpPercent = (newHealth / hum.MaxHealth) * 100
 
-        if newHealth <= 0 or hum.MaxHealth <= 0 then
-            return
-        end
-
-        local healthPercent = (newHealth / hum.MaxHealth) * 100
-
-        if healthPercent <= secondChancePercent then
+        if hpPercent <= secondChanceThreshold then
+            alreadyTriggered = true
             triggerCharacterReset(hum)
         end
     end))
@@ -526,43 +280,28 @@ if player.Character then
     bindHumanoidHealthWatch(player.Character)
 end
 
--- Повторное подключение после каждого возрождения
-trackConnection(player.CharacterAdded:Connect(function(character)
-    resetDebounce = false
-    bindHumanoidHealthWatch(character)
-end))
-
-
 -- [ПЕРЕМЕННЫЕ ДЛЯ АВТОГОЛОСОВАНИЯ]
 local autoVoteTurn = false
-local selectedVoteMode = type(config.voteMode) == "string" and config.voteMode or "Normal"
-
+local selectedVoteMode = "Normal"
 local voteModesList = {
-    "Normal", "Hard", "Extreme", "Insane", "Nightmare",
-    "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas",
-    "Hell", "DarkDimension", "Astro", "AstroV2", "BattleArmorAct1",
+    "Normal", "Hard", "Extreme", "Insane", "Nightmare", 
+    "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas", 
+    "Hell", "DarkDimension", "Astro", "AstroV2", "BattleArmorAct1", 
     "Soundwave", "Halloween"
 }
 
--- Цикл автоголосования
+-- Цикл автоголосования (з кулдауном 0.7с — без спаму)
 local lastVoteFire = 0
-
 task.spawn(function()
     while isSessionActive() do
         task.wait(0.1)
-
-        if autoVoteTurn and selectedVoteMode ~= ""
-            and (os.clock() - lastVoteFire) >= 0.7 then
-
+        if autoVoteTurn and selectedVoteMode ~= "" and (os.clock() - lastVoteFire) >= 0.7 then
             pcall(function()
                 local play = player.PlayerGui:FindFirstChild("Play")
-
                 if play then
                     local voteScreen = play:FindFirstChild("VoteScreen")
-
                     if voteScreen and voteScreen.Visible then
                         local event = ReplicatedStorage:FindFirstChild("Vote")
-
                         if event then
                             lastVoteFire = os.clock()
                             event:FireServer(selectedVoteMode)
@@ -592,13 +331,9 @@ local prioritizeStrongEnemies = true
 local lastEnemyScan = 0
 local cachedTarget = nil
 
+
 local autoKeysMasterTurn = false
-
-local keyOrder = {
-    "Q", "E", "R", "T", "Y", "U", "F",
-    "G", "H", "Z", "X", "C", "V", "B"
-}
-
+local keyOrder = {"Q", "E", "R", "T", "Y", "U", "F", "G", "H", "Z", "X", "C", "V", "B"}
 local keyConfigs = {
     Q = { keyCode = Enum.KeyCode.Q, enabled = false, delay = 1.0, lastPress = 0 },
     E = { keyCode = Enum.KeyCode.E, enabled = false, delay = 1.0, lastPress = 0 },
@@ -626,16 +361,15 @@ end
 
 task.spawn(function()
     while isSessionActive() do
+        -- чуть реже проверяем (10 раз в секунду вместо 20)
         task.wait(0.1)
-
         if autoKeysMasterTurn then
             local now = os.clock()
-
             for _, kName in ipairs(keyOrder) do
                 local cfg = keyConfigs[kName]
-
                 if cfg and cfg.enabled and (now - cfg.lastPress) >= cfg.delay then
                     cfg.lastPress = now
+                    -- без лишнего task.spawn: сразу жмём
                     pressKeyCode(cfg.keyCode)
                 end
             end
@@ -644,38 +378,26 @@ task.spawn(function()
 end)
 
 local function findReadyZone()
-    local maps = workspace:FindFirstChild("Maps")
-        or workspace:FindFirstChild("Map")
-
+    local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
     local targetFolder = maps or workspace
-
     for _, v in ipairs(targetFolder:GetChildren()) do
-        if v:IsA("BasePart")
-            and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+        if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
             return v
         end
     end
-
     for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("BasePart")
-            and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+        if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
             return v
         end
     end
-
     return nil
 end
 
 local function pickReadyGoal(zonePart)
-    if not zonePart then
-        return nil
-    end
-
+    if not zonePart then return nil end
     local angle = math.random() * math.pi * 2
     local offset = math.random() * 2.5
-
-    return zonePart.Position
-        + Vector3.new(math.cos(angle) * offset, 0, math.sin(angle) * offset)
+    return zonePart.Position + Vector3.new(math.cos(angle) * offset, 0, math.sin(angle) * offset)
 end
 
 local function stepAutoReadyWalk()
@@ -683,38 +405,26 @@ local function stepAutoReadyWalk()
         readyGoalPos = nil
         return
     end
-
     if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then
         cachedReadyZone = findReadyZone()
         readyGoalPos = nil
     end
-
-    if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then
-        return
-    end
+    if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then return end
 
     local char = player.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
-
-    if not hum or not hrp or hum.Health <= 0 then
-        return
-    end
+    if not hum or not hrp or hum.Health <= 0 then return end
 
     local zoneDist = (cachedReadyZone.Position - hrp.Position).Magnitude
+    if zoneDist > 250 then return end
 
-    if zoneDist > 250 then
-        return
-    end
-
-    if not readyGoalPos
-        or (readyGoalPos - cachedReadyZone.Position).Magnitude > 12 then
+    if not readyGoalPos or (readyGoalPos - cachedReadyZone.Position).Magnitude > 12 then
         readyGoalPos = pickReadyGoal(cachedReadyZone)
     end
 
     if readyGoalPos and (readyGoalPos - hrp.Position).Magnitude > 2.5 then
         local now = os.clock()
-
         if now - lastMoveIssueTime >= 0.25 then
             lastMoveIssueTime = now
             hum:MoveTo(readyGoalPos)
@@ -724,10 +434,7 @@ end
 
 -- Логика Авто-Фарма + Авто-Атака + лёгкий Auto Ready
 trackConnection(RunService.Heartbeat:Connect(function()
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     isAggroed = false
 
     local char = player.Character
@@ -735,45 +442,37 @@ trackConnection(RunService.Heartbeat:Connect(function()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local charAlive = char and hrp and hum and hum.Health > 0
 
-    if (autoFarmTurn or autoAttackTurn) and charAlive then
-        -- Скан врагов раз в 0.25 с
+       if (autoFarmTurn or autoAttackTurn) and charAlive then
+        -- Скан врагов раз в 0.25 с (оптимально)
         local now = os.clock()
-
         if now - lastEnemyScan >= 0.25 then
             lastEnemyScan = now
             cachedTarget = nil
 
             local liv = workspace:FindFirstChild("Living")
-
             if liv then
                 local candidates = {}
 
                 for _, m in ipairs(liv:GetChildren()) do
-                    if m:IsA("Model") and m ~= char
-                        and not Players:GetPlayerFromCharacter(m) then
-
+                    -- Игнорируем не-модели и игроков
+                    if m:IsA("Model") and m ~= char and not Players:GetPlayerFromCharacter(m) then
                         local mHum = m:FindFirstChildOfClass("Humanoid")
                         local mHrp = m:FindFirstChild("HumanoidRootPart")
 
                         if mHum and mHum.Health > 0 and mHrp then
+                            -- Явно враг: есть AI или имя типа skibidi/toilet/enemy/mob
                             local isMob = false
-
                             if m:FindFirstChild("AI") then
                                 isMob = true
                             else
                                 local lowerName = m.Name:lower()
-
-                                if lowerName:find("skibidi")
-                                    or lowerName:find("toilet")
-                                    or lowerName:find("enemy")
-                                    or lowerName:find("mob") then
+                                if lowerName:find("skibidi") or lowerName:find("toilet") or lowerName:find("enemy") or lowerName:find("mob") then
                                     isMob = true
                                 end
                             end
 
                             if isMob then
                                 local dist = (mHrp.Position - hrp.Position).Magnitude
-
                                 table.insert(candidates, {
                                     model = m,
                                     maxHp = mHum.MaxHealth or 0,
@@ -787,18 +486,18 @@ trackConnection(RunService.Heartbeat:Connect(function()
 
                 if #candidates > 0 then
                     if prioritizeStrongEnemies then
+                        -- Сначала самые "толстые" по MaxHealth, затем по текущему HP, потом по дистанции
                         table.sort(candidates, function(a, b)
                             if a.maxHp ~= b.maxHp then
                                 return a.maxHp > b.maxHp
                             end
-
                             if a.curHp ~= b.curHp then
                                 return a.curHp < b.curHp
                             end
-
                             return a.dist < b.dist
                         end)
                     else
+                        -- Без приоритета: просто ближайший
                         table.sort(candidates, function(a, b)
                             return a.dist < b.dist
                         end)
@@ -809,14 +508,12 @@ trackConnection(RunService.Heartbeat:Connect(function()
             end
         end
 
-        -- Проверка цели
+        -- Валідація цілі (могла померти/зникнути)
         local t = cachedTarget
         local tValid = false
-
         if t and t.Parent then
             local tHum = t:FindFirstChildOfClass("Humanoid")
             local tHrp = t:FindFirstChild("HumanoidRootPart")
-
             if tHum and tHum.Health > 0 and tHrp then
                 tValid = true
             end
@@ -824,13 +521,11 @@ trackConnection(RunService.Heartbeat:Connect(function()
 
         if tValid then
             isAggroed = true
-
             if autoFarmTurn then
                 if not waitingForFarm then
                     waitingForFarm = true
                     enemyDetectedTime = os.clock()
                 end
-
                 if os.clock() - enemyDetectedTime >= farmDelay then
                     hrp.CFrame = t.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4)
                 end
@@ -845,10 +540,9 @@ trackConnection(RunService.Heartbeat:Connect(function()
         cachedTarget = nil
     end
 
-    -- Авто-атака не зависит от autoFarmTurn
+    -- Авто-атака — НЕ залежить від autoFarmTurn
     if autoAttackTurn and isAggroed and not attackDebounce then
         attackDebounce = true
-
         task.spawn(function()
             pcall(function()
                 VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
@@ -856,7 +550,6 @@ trackConnection(RunService.Heartbeat:Connect(function()
                 VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
             end)
         end)
-
         task.delay(attackCooldown, function()
             attackDebounce = false
         end)
@@ -878,12 +571,8 @@ local mobHighlights = {}
 local myHighlight = nil
 
 local function applyHighlight(target, outlineColor, fillColor, fillTransparency)
-    if not target or not target.Parent then
-        return nil
-    end
-
+    if not target or not target.Parent then return nil end
     local existing = target:FindFirstChild("LandHubCustomHighlight")
-
     if existing and existing:IsA("Highlight") then
         existing.Adornee = target
         existing.OutlineColor = outlineColor
@@ -891,7 +580,6 @@ local function applyHighlight(target, outlineColor, fillColor, fillTransparency)
         existing.FillTransparency = fillTransparency or 1
         existing.OutlineTransparency = 0
         existing.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-
         return existing
     end
 
@@ -904,7 +592,6 @@ local function applyHighlight(target, outlineColor, fillColor, fillTransparency)
     hl.OutlineTransparency = 0
     hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
     hl.Parent = target
-
     return hl
 end
 
@@ -914,38 +601,25 @@ local function clearMobEsp()
             hl:Destroy()
         elseif model and model.Parent then
             local extra = model:FindFirstChild("LandHubCustomHighlight")
-
-            if extra then
-                extra:Destroy()
-            end
+            if extra then extra:Destroy() end
         end
-
         mobHighlights[model] = nil
     end
 end
 
 local function isMobModel(obj)
-    if not obj:IsA("Model") or obj == player.Character
-        or Players:GetPlayerFromCharacter(obj) then
+    if not obj:IsA("Model") or obj == player.Character or Players:GetPlayerFromCharacter(obj) then
         return false
     end
-
     local hum = obj:FindFirstChildOfClass("Humanoid")
-
     if not hum or hum.Health <= 0 then
         return false
     end
-
     if obj:FindFirstChild("AI") then
         return true
     end
-
     local lowerName = obj.Name:lower()
-
-    return lowerName:find("skibidi")
-        or lowerName:find("mob")
-        or lowerName:find("enemy")
-        or lowerName:find("toilet")
+    return lowerName:find("skibidi") or lowerName:find("mob") or lowerName:find("enemy") or lowerName:find("toilet")
 end
 
 local function refreshMobEsp()
@@ -962,24 +636,16 @@ local function refreshMobEsp()
         for _, obj in ipairs(root:GetDescendants()) do
             if isMobModel(obj) then
                 activeModels[obj] = true
-
                 if not mobHighlights[obj] or not mobHighlights[obj].Parent then
-                    mobHighlights[obj] = applyHighlight(
-                        obj,
-                        Color3.fromRGB(255, 50, 50),
-                        Color3.fromRGB(255, 0, 0),
-                        0.7
-                    )
+                    mobHighlights[obj] = applyHighlight(obj, Color3.fromRGB(255, 50, 50), Color3.fromRGB(255, 0, 0), 0.7)
                 end
             end
         end
     end
 
-        for model, hl in pairs(mobHighlights) do
+    for model, hl in pairs(mobHighlights) do
         if not activeModels[model] or not model.Parent then
-            if hl and hl.Parent then
-                hl:Destroy()
-            end
+            if hl and hl.Parent then hl:Destroy() end
             mobHighlights[model] = nil
         end
     end
@@ -987,47 +653,29 @@ end
 
 local function clearOthersEsp()
     for p, conn in pairs(otherConnections) do
-        if conn then
-            conn:Disconnect()
-        end
+        if conn then conn:Disconnect() end
         otherConnections[p] = nil
     end
-
     for p, h in pairs(otherHighlights) do
-        if h and h.Parent then
-            h:Destroy()
-        end
+        if h and h.Parent then h:Destroy() end
         otherHighlights[p] = nil
     end
 end
 
 local function updateOthersEsp()
     clearOthersEsp()
-
-    if not othersEspActive then
-        return
-    end
+    if not othersEspActive then return end
 
     for _, p in ipairs(Players:GetPlayers()) do
         if p ~= player then
             if p.Character then
-                otherHighlights[p] = applyHighlight(
-                    p.Character,
-                    Color3.fromRGB(0, 255, 220)
-                )
+                otherHighlights[p] = applyHighlight(p.Character, Color3.fromRGB(0, 255, 220))
             end
-
             otherConnections[p] = trackConnection(p.CharacterAdded:Connect(function(newChar)
                 if othersEspActive and isSessionActive() then
                     task.wait(0.2)
-
-                    if othersEspActive and isSessionActive()
-                        and p.Character == newChar then
-
-                        otherHighlights[p] = applyHighlight(
-                            newChar,
-                            Color3.fromRGB(0, 255, 220)
-                        )
+                    if othersEspActive and isSessionActive() and p.Character == newChar then
+                        otherHighlights[p] = applyHighlight(newChar, Color3.fromRGB(0, 255, 220))
                     end
                 end
             end))
@@ -1037,30 +685,17 @@ end
 
 trackConnection(Players.PlayerAdded:Connect(function(p)
     if p ~= player and othersEspActive and isSessionActive() then
-        if otherConnections[p] then
-            otherConnections[p]:Disconnect()
-        end
-
+        if otherConnections[p] then otherConnections[p]:Disconnect() end
         otherConnections[p] = trackConnection(p.CharacterAdded:Connect(function(newChar)
             if othersEspActive and isSessionActive() then
                 task.wait(0.2)
-
-                if othersEspActive and isSessionActive()
-                    and p.Character == newChar then
-
-                    otherHighlights[p] = applyHighlight(
-                        newChar,
-                        Color3.fromRGB(0, 255, 220)
-                    )
+                if othersEspActive and isSessionActive() and p.Character == newChar then
+                    otherHighlights[p] = applyHighlight(newChar, Color3.fromRGB(0, 255, 220))
                 end
             end
         end))
-
         if p.Character then
-            otherHighlights[p] = applyHighlight(
-                p.Character,
-                Color3.fromRGB(0, 255, 220)
-            )
+            otherHighlights[p] = applyHighlight(p.Character, Color3.fromRGB(0, 255, 220))
         end
     end
 end))
@@ -1070,37 +705,25 @@ trackConnection(Players.PlayerRemoving:Connect(function(p)
         otherConnections[p]:Disconnect()
         otherConnections[p] = nil
     end
-
     if otherHighlights[p] then
-        if otherHighlights[p].Parent then
-            otherHighlights[p]:Destroy()
-        end
+        if otherHighlights[p].Parent then otherHighlights[p]:Destroy() end
         otherHighlights[p] = nil
     end
 end))
 
 local function updateMeEsp(state)
     meEspActive = state
-
     local char = player.Character
-
     if meEspActive and char then
-        myHighlight = applyHighlight(
-            char,
-            Color3.fromRGB(255, 100, 255)
-        )
+        myHighlight = applyHighlight(char, Color3.fromRGB(255, 100, 255))
     else
         if myHighlight and myHighlight.Parent then
             myHighlight:Destroy()
         end
-
         if char then
             local extra = char:FindFirstChild("LandHubCustomHighlight")
-            if extra then
-                extra:Destroy()
-            end
+            if extra then extra:Destroy() end
         end
-
         myHighlight = nil
     end
 end
@@ -1121,31 +744,21 @@ local function updateFlightState(enable, strokeObj, defaultColor)
     flying = enable
     _G.FlightEnabled = enable
     env.FlightEnabled = enable
-
     local char = player.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     local hum = char and char:FindFirstChildOfClass("Humanoid")
 
     if enable then
         if strokeObj then
-            TweenService:Create(
-                strokeObj,
-                TweenInfo.new(0.2),
-                {
-                    Thickness = 2.5,
-                    Color = Color3.fromRGB(255, 255, 255)
-                }
-            ):Play()
+            TweenService:Create(strokeObj, TweenInfo.new(0.2), {Thickness = 2.5, Color = Color3.fromRGB(255, 255, 255)}):Play()
         end
-
         if hrp and hum then
             hum.PlatformStand = true
-
             bv = Instance.new("BodyVelocity")
             bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
             bv.Velocity = Vector3.new(0, 0, 0)
             bv.Parent = hrp
-
+            
             bg = Instance.new("BodyGyro")
             bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
             bg.P = 9000
@@ -1153,85 +766,41 @@ local function updateFlightState(enable, strokeObj, defaultColor)
         end
     else
         if strokeObj then
-            TweenService:Create(
-                strokeObj,
-                TweenInfo.new(0.2),
-                {
-                    Thickness = 1.1,
-                    Color = defaultColor
-                }
-            ):Play()
+            TweenService:Create(strokeObj, TweenInfo.new(0.2), {Thickness = 1.1, Color = defaultColor}):Play()
         end
-
-        if hum then
-            hum.PlatformStand = false
-        end
-
-        if bv then
-            bv:Destroy()
-        end
-
-        if bg then
-            bg:Destroy()
-        end
+        if hum then hum.PlatformStand = false end
+        if bv then bv:Destroy() end
+        if bg then bg:Destroy() end
     end
 end
 
 trackConnection(RunService.RenderStepped:Connect(function()
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     if flying and player.Character then
         local char = player.Character
         local hrp = char:FindFirstChild("HumanoidRootPart")
         local cam = workspace.CurrentCamera
-
         if hrp and cam then
             local moveDir = Vector3.new(0, 0, 0)
-
-            if keys.W then
-                moveDir = moveDir + cam.CFrame.LookVector
-            end
-
-            if keys.S then
-                moveDir = moveDir - cam.CFrame.LookVector
-            end
-
-            if keys.A then
-                moveDir = moveDir - cam.CFrame.RightVector
-            end
-
-            if keys.D then
-                moveDir = moveDir + cam.CFrame.RightVector
-            end
-
-            if keys.Space then
-                moveDir = moveDir + Vector3.new(0, 1, 0)
-            end
-
-            if keys.LeftControl then
-                moveDir = moveDir - Vector3.new(0, 1, 0)
-            end
-
+            if keys.W then moveDir = moveDir + cam.CFrame.LookVector end
+            if keys.S then moveDir = moveDir - cam.CFrame.LookVector end
+            if keys.A then moveDir = moveDir - cam.CFrame.RightVector end
+            if keys.D then moveDir = moveDir + cam.CFrame.RightVector end
+            if keys.Space then moveDir = moveDir + Vector3.new(0, 1, 0) end
+            if keys.LeftControl then moveDir = moveDir - Vector3.new(0, 1, 0) end
+            
             if moveDir.Magnitude > 0 then
                 bv.Velocity = moveDir.Unit * flightSpeed
             else
-                bv.Velocity =
-                    cam.CFrame.LookVector * (flightSpeed * 0.5)
-                    + Vector3.new(0, 0.1, 0)
+                bv.Velocity = cam.CFrame.LookVector * (flightSpeed * 0.5) + Vector3.new(0, 0.1, 0)
             end
-
             bg.CFrame = cam.CFrame
         end
     end
 end))
 
 trackConnection(UserInputService.InputBegan:Connect(function(input, gp)
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     if not gp then
         if input.KeyCode == Enum.KeyCode.W then keys.W = true end
         if input.KeyCode == Enum.KeyCode.S then keys.S = true end
@@ -1243,10 +812,7 @@ trackConnection(UserInputService.InputBegan:Connect(function(input, gp)
 end))
 
 trackConnection(UserInputService.InputEnded:Connect(function(input)
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     if input.KeyCode == Enum.KeyCode.W then keys.W = false end
     if input.KeyCode == Enum.KeyCode.S then keys.S = false end
     if input.KeyCode == Enum.KeyCode.A then keys.A = false end
@@ -1256,18 +822,13 @@ trackConnection(UserInputService.InputEnded:Connect(function(input)
 end))
 
 trackConnection(Players.LocalPlayer.CharacterAdded:Connect(function(char)
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     readyGoalPos = nil
     isAggroed = false
     bindHumanoidHealthWatch(char)
 
     task.wait(0.6)
-
     local hum = char:WaitForChild("Humanoid", 5)
-
     if hum then
         hum.WalkSpeed = currentWalkSpeed
         hum.UseJumpPower = true
@@ -1279,13 +840,9 @@ trackConnection(Players.LocalPlayer.CharacterAdded:Connect(function(char)
     end
 
     if _G.NoClipEnabled then
-        if noclipConnection then
-            noclipConnection:Disconnect()
-        end
-
+        if noclipConnection then noclipConnection:Disconnect() end
         noclipConnection = trackConnection(RunService.Stepped:Connect(function()
             local c = player.Character
-
             if c then
                 for _, part in ipairs(c:GetDescendants()) do
                     if part:IsA("BasePart") then
@@ -1295,13 +852,9 @@ trackConnection(Players.LocalPlayer.CharacterAdded:Connect(function(char)
             end
         end))
     end
-
+    
     if _G.FlightEnabled then
-        updateFlightState(
-            true,
-            flightStrokeRef,
-            Color3.fromRGB(0, 170, 255)
-        )
+        updateFlightState(true, flightStrokeRef, Color3.fromRGB(0, 170, 255))
     end
 
     if meEspActive then
@@ -1314,55 +867,43 @@ local antiLagOriginalQuality = nil
 local disabledVFXObjects = {}
 
 local function disableVFXObject(obj)
-    if not obj or not obj.Parent then
-        return
-    end
-
+    if not obj or not obj.Parent then return end
     pcall(function()
-        if obj:IsA("ParticleEmitter")
-            or obj:IsA("Trail")
-            or obj:IsA("Smoke")
-            or obj:IsA("Fire")
-            or obj:IsA("Sparkles") then
-
-            if obj.Enabled then
-                disabledVFXObjects[obj] = {
-                    property = "Enabled",
-                    value = obj.Enabled
-                }
-                obj.Enabled = false
-            end
-
-        elseif obj:IsA("PointLight")
-            or obj:IsA("SpotLight")
-            or obj:IsA("SurfaceLight") then
-
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+           or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
             if obj.Enabled then
                 obj.Enabled = false
                 disabledVFXObjects[obj] = true
             end
-
+        elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+            if obj.Enabled then
+                obj.Enabled = false
+                disabledVFXObjects[obj] = true
+            end
         elseif obj:IsA("Decal") or obj:IsA("Texture") then
             if obj.Transparency < 1 then
-                disabledVFXObjects[obj] = {
-                    property = "Transparency",
-                    value = obj.Transparency
-                }
                 obj.Transparency = 1
+                disabledVFXObjects[obj] = true
             end
         end
     end)
 end
 
 local function restoreVFXObjects()
-    for obj, original in pairs(disabledVFXObjects) do
+    for obj, _ in pairs(disabledVFXObjects) do
         pcall(function()
-            if obj and obj.Parent and type(original) == "table" then
-                obj[original.property] = original.value
+            if obj and obj.Parent then
+                if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+                   or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                    obj.Enabled = true
+                elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                    obj.Enabled = true
+                elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                    obj.Transparency = 0
+                end
             end
         end)
     end
-
     table.clear(disabledVFXObjects)
 end
 
@@ -1375,7 +916,6 @@ local function refreshAntiLagState()
             for _, obj in ipairs(workspace:GetDescendants()) do
                 disableVFXObject(obj)
             end
-
             antiLagConn = trackConnection(workspace.DescendantAdded:Connect(function(obj)
                 if antiLagEnabled or removeVFXEnabled then
                     disableVFXObject(obj)
@@ -1387,7 +927,6 @@ local function refreshAntiLagState()
             antiLagConn:Disconnect()
             antiLagConn = nil
         end
-
         restoreVFXObjects()
     end
 
@@ -1403,39 +942,37 @@ local function refreshAntiLagState()
             pcall(function()
                 settings().Rendering.QualityLevel = antiLagOriginalQuality
             end)
-
             antiLagOriginalQuality = nil
         end
     end
 end
 
 trackConnection(RunService.Stepped:Connect(function()
-    if not isSessionActive() then
-        return
-    end
-
+    if not isSessionActive() then return end
     local char = player.Character
-
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
-
         if hum then
             if currentWalkSpeed > 16 and hum.WalkSpeed < currentWalkSpeed then
                 hum.WalkSpeed = currentWalkSpeed
             end
-
             if currentJumpPower > 50 then
                 hum.UseJumpPower = true
-
                 if hum.JumpPower ~= currentJumpPower then
                     hum.JumpPower = currentJumpPower
                 end
             end
+
+            if godModeEnabled and os.clock() >= spawnGraceUntil then
+                local now = os.clock()
+                if now - lastGodModeHeal >= godModeHealInterval then
+                    lastGodModeHeal = now
+                    healHumanoid(hum)
+                end
+            end
         end
     end
-
-    if workspace.CurrentCamera
-        and workspace.CurrentCamera.FieldOfView ~= currentFOV then
+    if workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView ~= currentFOV then
         workspace.CurrentCamera.FieldOfView = currentFOV
     end
 end))
@@ -1444,18 +981,11 @@ ScreenGui.Destroying:Connect(function()
     flying = false
     _G.FlightEnabled = false
     _G.NoClipEnabled = false
-
     if bv then bv:Destroy() end
     if bg then bg:Destroy() end
-
     clearMobEsp()
     clearOthersEsp()
     updateMeEsp(false)
-
-    if healthConn then
-        healthConn:Disconnect()
-        healthConn = nil
-    end
 end)
 
 local MainBar = Instance.new("Frame")
@@ -1472,21 +1002,16 @@ local isPanelHidden = false
 local function updatePanelLayout()
     local cam = workspace.CurrentCamera
     local viewportSize = cam and cam.ViewportSize or Vector2.new(1920, 1080)
-
+    
     if viewportSize.X < 450 then
-        MainBar.Size = UDim2.new(
-            0,
-            math.min(viewportSize.X - 20, 420),
-            0,
-            46
-        )
+        MainBar.Size = UDim2.new(0, math.min(viewportSize.X - 20, 420), 0, 46)
     else
         MainBar.Size = UDim2.new(0, 420, 0, 46)
     end
 
     local visPos = UDim2.new(0.5, 0, 1, -16)
     local hidPos = UDim2.new(0.5, 0, 1, 48)
-
+    
     return visPos, hidPos
 end
 
@@ -1496,7 +1021,6 @@ MainBar.Position = visPos
 if workspace.CurrentCamera then
     trackConnection(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
         visPos, hidPos = updatePanelLayout()
-
         if not isPanelHidden then
             MainBar.Position = visPos
         else
@@ -1575,7 +1099,6 @@ UIListLayout.FillDirection = Enum.FillDirection.Horizontal
 UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 UIListLayout.Padding = UDim.new(0, 8)
-
 UIListLayout.Parent = ButtonsHolder
 
 local function createButton(iconId, borderColor, gradColor, isThumbnail)
@@ -1614,54 +1137,32 @@ local function createButton(iconId, borderColor, gradColor, isThumbnail)
         icon.Size = UDim2.new(0, 26, 0, 26)
         icon.Position = UDim2.new(0.5, -13, 0.5, -13)
         icon.ImageColor3 = Color3.fromRGB(255, 255, 255)
-
         local iconCorner = Instance.new("UICorner")
         iconCorner.CornerRadius = UDim.new(1, 0)
         iconCorner.Parent = icon
     end
-
+    
     icon.Parent = btn
+
     return btn, stroke
 end
 
 local success, thumbUrl = pcall(function()
-    return Players:GetUserThumbnailAsync(
-        player.UserId,
-        Enum.ThumbnailType.HeadShot,
-        Enum.ThumbnailSize.Size420x420
-    )
+    return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
 end)
-
 local playerIcon = success and thumbUrl or "rbxassetid://6023426915"
 
 local profileBaseColor = Color3.fromRGB(0, 205, 185)
 local folderBaseColor = Color3.fromRGB(225, 125, 35)
 
-local btnProfile, strokeProfile = createButton(
-    playerIcon,
-    profileBaseColor,
-    Color3.fromRGB(0, 65, 60),
-    true
-)
-
-local btnFolder, strokeFolder = createButton(
-    "rbxassetid://6031302932",
-    folderBaseColor,
-    Color3.fromRGB(65, 30, 10),
-    false
-)
+local btnProfile, strokeProfile = createButton(playerIcon, profileBaseColor, Color3.fromRGB(0, 65, 60), true)
+local btnFolder, strokeFolder = createButton("rbxassetid://6031302932", folderBaseColor, Color3.fromRGB(65, 30, 10), false)
 
 local activeBinds = {}
 
 -- [СИСТЕМА ТЕМ И ЯЗЫКОВ]
-local currentTheme =
-    (config.theme == "Purple"
-    or config.theme == "Red"
-    or config.theme == "Green"
-    or config.theme == "Fire")
-    and config.theme or "Black"
-
-local currentLang = config.language == "ru" and "ru" or "en"
+local currentTheme = "Black" -- "Black" | "Purple" | "Red" | "Green"
+local currentLang = "en" -- "en" | "ru"
 local applyThemeAndLang = nil
 
 local themeNames = {
@@ -1694,7 +1195,7 @@ local langNames = {
 
 local langDict = {
     en = {
-        welcome = "Thank you for using LandHub!\\nNews: We have renamed from Metaforce to LandHub.\\nAuto Key now includes the E button (along with Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\\nHope you enjoy using it :)",
+        welcome = "Thank you for using LandHub!\nNews: We have renamed from Metaforce to LandHub.\nAuto Key now includes the E button (along with Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nHope you enjoy using it :)",
         playerProps = "PLAYER PROPERTIES",
         playerActions = "PLAYER ACTIONS",
         speedFmt = "%d player speed",
@@ -1728,13 +1229,14 @@ local langDict = {
         tabVisuals = "Visuals",
         tabVoting = "Voting",
         tabSettings = "Settings",
-        AntiLag = "Anti-Lag Optimizations",
+         AntiLag = "Anti-Lag Optimizations",
         RemoveVFX = "Disable Visual Effects",
         NoRendering = "Disable 3D Rendering",
-        GodMode = "Second Chance",
+        GodMode = "Enable God Mode",
+
     },
     ru = {
-        welcome = "Спасибо что используете LandHub!\\nНовости: Мы теперь на LandHub.\\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\\nНадеюсь вам удобно им пользоваться :)",
+        welcome = "Спасибо что используете LandHub!\nНовости: Мы теперь на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
         playerProps = "СВОЙСТВА ИГРОКА",
         playerActions = "ДЕЙСТВИЯ ИГРОКА",
         speedFmt = "%d скорость игрока",
@@ -1747,7 +1249,7 @@ local langDict = {
         autoItemFarm = "Авто Фарм Предметов (не работает)",
         autoAttack = "Авто Атака",
         autoReady = "Авто Готовность",
-        prioritizeStrong = "Сначала сильные враги",
+          prioritizeStrong = "Сначала сильные враги",
         autoKey = "Авто кнопка",
         autoKeyMasterOff = "Авто кнопка: ВЫКЛ",
         autoKeyMasterOn = "Авто кнопка: ВКЛ",
@@ -1760,7 +1262,7 @@ local langDict = {
         autoVoteOff = "АВТО ГОЛОСОВАНИЕ: ВЫКЛ",
         autoVoteOn = "АВТО ГОЛОСОВАНИЕ: ВКЛ",
         antiAfk = "Анти-АФК",
-        reset = "Перезагрузка",
+        reset = "Бесмертие",
         themeLabel = "Тема",
         langLabel = "Язык",
         tabInfo = "Инфо",
@@ -1771,7 +1273,7 @@ local langDict = {
         AntiLag = "Анти-лаг оптимизации",
         RemoveVFX = "Отключить эффекты",
         NoRendering = "Отключить 3D рендеринг",
-        GodMode = "Second Chance",
+        GodMode = "Годмод (по HP)",
     }
 }
 
@@ -1954,7 +1456,7 @@ local function createWideMenu()
     titleIcon.Image = playerIcon
     titleIcon.ImageColor3 = Color3.fromRGB(240, 240, 240)
     titleIcon.Parent = titleHolder
-
+    
     local iconCorner = Instance.new("UICorner")
     iconCorner.CornerRadius = UDim.new(1, 0)
     iconCorner.Parent = titleIcon
@@ -1994,11 +1496,6 @@ local function createWideMenu()
     local sliderUpdaters = {}
 
     local function createInteractiveSlider(fmtKey, minVal, maxVal, defaultVal, barColor, fillColor, strokeColor, callback)
-        local saved = config.sliders and tonumber(config.sliders[fmtKey])
-        if saved then
-            defaultVal = math.clamp(saved, minVal, maxVal)
-        end
-
         local item = Instance.new("Frame")
         item.Size = UDim2.new(1, 0, 0, 24)
         item.BackgroundColor3 = barColor
@@ -2045,36 +1542,21 @@ local function createWideMenu()
         local function refreshLabelText()
             lbl.Text = string.format(langDict[currentLang][fmtKey], value)
         end
-
+        
         table.insert(sliderUpdaters, refreshLabelText)
 
         local function updateSlider(input)
             local sizeX = item.AbsoluteSize.X
             if sizeX <= 0 then return end
-
-            local posRel = math.clamp(
-                (input.Position.X - item.AbsolutePosition.X) / sizeX,
-                0,
-                1
-            )
-
+            local posRel = math.clamp((input.Position.X - item.AbsolutePosition.X) / sizeX, 0, 1)
             fill.Size = UDim2.new(posRel, 0, 1, 0)
             value = math.floor(minVal + (maxVal - minVal) * posRel)
             refreshLabelText()
-
-            config.sliders = config.sliders or {}
-            config.sliders[fmtKey] = value
-            saveConfig()
-
-            if callback then
-                callback(value)
-            end
+            if callback then callback(value) end
         end
 
         item.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
                 sliderDraggingActive = true
                 updateSlider(input)
@@ -2082,9 +1564,7 @@ local function createWideMenu()
         end)
 
         trackConnection(UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 if dragging then
                     dragging = false
                     sliderDraggingActive = false
@@ -2093,61 +1573,38 @@ local function createWideMenu()
         end))
 
         trackConnection(UserInputService.InputChanged:Connect(function(input)
-            if dragging and (
-                input.UserInputType == Enum.UserInputType.MouseMovement
-                or input.UserInputType == Enum.UserInputType.Touch
-            ) then
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
                 updateSlider(input)
             end
         end))
     end
 
-    createInteractiveSlider("speedFmt", 16, 200, 16,
-        Color3.fromRGB(25, 60, 35),
-        Color3.fromRGB(40, 120, 60),
-        Color3.fromRGB(45, 105, 60),
-        function(val)
-            currentWalkSpeed = val
-            if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-                player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = val
-            end
+    createInteractiveSlider("speedFmt", 16, 200, 16, Color3.fromRGB(25, 60, 35), Color3.fromRGB(40, 120, 60), Color3.fromRGB(45, 105, 60), function(val)
+        currentWalkSpeed = val
+        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+            player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = val
         end
-    )
+    end)
 
-    createInteractiveSlider("jumpFmt", 50, 300, 50,
-        Color3.fromRGB(25, 50, 75),
-        Color3.fromRGB(40, 90, 140),
-        Color3.fromRGB(45, 85, 125),
-        function(val)
-            currentJumpPower = val
-            if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-                local hum = player.Character:FindFirstChildOfClass("Humanoid")
-                hum.UseJumpPower = true
-                hum.JumpPower = val
-            end
+    createInteractiveSlider("jumpFmt", 50, 300, 50, Color3.fromRGB(25, 50, 75), Color3.fromRGB(40, 90, 140), Color3.fromRGB(45, 85, 125), function(val)
+        currentJumpPower = val
+        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+            local hum = player.Character:FindFirstChildOfClass("Humanoid")
+            hum.UseJumpPower = true
+            hum.JumpPower = val
         end
-    )
+    end)
 
-    createInteractiveSlider("flightFmt", 1, 200, 100,
-        Color3.fromRGB(70, 30, 30),
-        Color3.fromRGB(140, 50, 50),
-        Color3.fromRGB(115, 50, 50),
-        function(val)
-            flightSpeed = val
-        end
-    )
+    createInteractiveSlider("flightFmt", 1, 200, 100, Color3.fromRGB(70, 30, 30), Color3.fromRGB(140, 50, 50), Color3.fromRGB(115, 50, 50), function(val)
+        flightSpeed = val
+    end)
 
-    createInteractiveSlider("fovFmt", 70, 120, 70,
-        Color3.fromRGB(65, 60, 25),
-        Color3.fromRGB(130, 120, 40),
-        Color3.fromRGB(105, 95, 40),
-        function(val)
-            currentFOV = val
-            if workspace.CurrentCamera then
-                workspace.CurrentCamera.FieldOfView = val
-            end
+    createInteractiveSlider("fovFmt", 70, 120, 70, Color3.fromRGB(65, 60, 25), Color3.fromRGB(130, 120, 40), Color3.fromRGB(105, 95, 40), function(val)
+        currentFOV = val
+        if workspace.CurrentCamera then
+            workspace.CurrentCamera.FieldOfView = val
         end
-    )
+    end)
 
     local rightCol = Instance.new("Frame")
     rightCol.Size = UDim2.new(0, 185, 0, 130)
@@ -2179,7 +1636,6 @@ local function createWideMenu()
     gridLayout.Parent = gridHolder
 
     local orderCounter = 1
-
     local function getNextOrder()
         local current = orderCounter
         orderCounter = orderCounter + 1
@@ -2220,15 +1676,12 @@ local function createWideMenu()
         lbl.Parent = btn
 
         if onClick then
-            btn.MouseButton1Click:Connect(function()
-                onClick(btn, stroke)
-            end)
+            btn.MouseButton1Click:Connect(function() onClick(btn, stroke) end)
         end
-
         return btn, stroke
     end
 
-        local function createActionBindButton(actionId, strokeColor, iconColor, onBindTriggered)
+    local function createActionBindButton(actionId, strokeColor, iconColor, onBindTriggered)
         local btn = Instance.new("ImageButton")
         btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
         btn.LayoutOrder = getNextOrder()
@@ -2268,7 +1721,7 @@ local function createWideMenu()
             isWaiting = true
             lbl.Text = "..."
             stroke.Color = Color3.fromRGB(255, 200, 50)
-
+            
             task.spawn(function()
                 local startTime = tick()
                 while isWaiting and (tick() - startTime < 5) do
@@ -2286,7 +1739,7 @@ local function createWideMenu()
             if not isSessionActive() then return end
             if isWaiting and input.UserInputType == Enum.UserInputType.Keyboard then
                 isWaiting = false
-
+                
                 if actionId == "flight" and flying then
                     updateFlightState(false, flightStrokeRef, Color3.fromRGB(0, 170, 255))
                 end
@@ -2351,10 +1804,7 @@ local function createWideMenu()
         env.NoClipEnabled = _G.NoClipEnabled
         if _G.NoClipEnabled then
             if strokeObj then
-                TweenService:Create(strokeObj, TweenInfo.new(0.2), {
-                    Thickness = 2.5,
-                    Color = Color3.fromRGB(255, 255, 255)
-                }):Play()
+                TweenService:Create(strokeObj, TweenInfo.new(0.2), {Thickness = 2.5, Color = Color3.fromRGB(255, 255, 255)}):Play()
             end
             noclipConnection = trackConnection(RunService.Stepped:Connect(function()
                 if not isSessionActive() then return end
@@ -2369,16 +1819,13 @@ local function createWideMenu()
             end))
         else
             if strokeObj then
-                TweenService:Create(strokeObj, TweenInfo.new(0.2), {
-                    Thickness = 1.1,
-                    Color = Color3.fromRGB(50, 180, 80)
-                }):Play()
+                TweenService:Create(strokeObj, TweenInfo.new(0.2), {Thickness = 1.1, Color = Color3.fromRGB(50, 180, 80)}):Play()
             end
             if noclipConnection then
                 noclipConnection:Disconnect()
                 noclipConnection = nil
             end
-
+            
             local char = player.Character
             if char then
                 for _, part in ipairs(char:GetDescendants()) do
@@ -2401,11 +1848,11 @@ local function createWideMenu()
         end
     end))
 
-    flightStrokeRef = select(2, createActionEmoji("✈️", Color3.fromRGB(0, 170, 255), Color3.fromRGB(0, 170, 255), function(_, stroke)
+    flightStrokeRef = select(2, createActionEmoji("✈️", Color3.fromRGB(0, 170, 255), Color3.fromRGB(0, 170, 255), function(_, stroke) 
         updateFlightState(not flying, stroke, Color3.fromRGB(0, 170, 255))
         flightStrokeRef = stroke
     end))
-
+    
     createActionBindButton("flight", Color3.fromRGB(0, 170, 255), Color3.fromRGB(0, 170, 255), function()
         updateFlightState(not flying, flightStrokeRef, Color3.fromRGB(0, 170, 255))
     end)
@@ -2414,7 +1861,7 @@ local function createWideMenu()
         toggleNoclip(stroke)
         noclipStrokeRef = stroke
     end))
-
+    
     createActionBindButton("noclip", Color3.fromRGB(50, 180, 80), Color3.fromRGB(50, 180, 80), function()
         toggleNoclip(noclipStrokeRef)
     end)
@@ -2500,9 +1947,7 @@ local function createWideMenu()
 end
 
 -- [ЦЕНТРАЛЬНОЕ МОДАЛЬНОЕ ОКНО СО ВКЛАДКАМИ]
-local getModalTargetSize = function()
-    return UDim2.new(0, 480, 0, 310)
-end
+local getModalTargetSize = function() return UDim2.new(0, 480, 0, 310) end
 local applySidebarVisualState = nil
 
 local function createCenterModal()
@@ -2554,35 +1999,12 @@ local function createCenterModal()
     versionLabel.Size = UDim2.new(0, 50, 1, 0)
     versionLabel.Position = UDim2.new(0, 92, 0, 1)
     versionLabel.BackgroundTransparency = 1
-    versionLabel.Text = "2.0"
+    versionLabel.Text = "1.3"
     versionLabel.TextColor3 = Color3.fromRGB(145, 145, 145)
     versionLabel.TextSize = 12
     versionLabel.Font = Enum.Font.GothamBold
     versionLabel.TextXAlignment = Enum.TextXAlignment.Left
     versionLabel.Parent = topBar
-
-    local searchBox = Instance.new("TextBox")
-    searchBox.Name = "FunctionSearch"
-    searchBox.Size = UDim2.new(0, 155, 0, 25)
-    searchBox.Position = UDim2.new(1, -171, 0.5, -12)
-    searchBox.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-    searchBox.TextColor3 = Color3.fromRGB(235, 235, 235)
-    searchBox.PlaceholderColor3 = Color3.fromRGB(135, 135, 135)
-    searchBox.PlaceholderText = "Search functions..."
-    searchBox.Text = ""
-    searchBox.ClearTextOnFocus = false
-    searchBox.TextSize = 11
-    searchBox.Font = Enum.Font.Gotham
-    searchBox.Parent = topBar
-
-    local searchCorner = Instance.new("UICorner")
-    searchCorner.CornerRadius = UDim.new(0, 6)
-    searchCorner.Parent = searchBox
-
-    local searchStroke = Instance.new("UIStroke")
-    searchStroke.Color = Color3.fromRGB(55, 55, 55)
-    searchStroke.Thickness = 1
-    searchStroke.Parent = searchBox
 
     local divider = Instance.new("Frame")
     divider.Size = UDim2.new(1, -24, 0, 2)
@@ -2625,28 +2047,6 @@ local function createCenterModal()
     local tabs = {}
     local activeTabName = "Info"
 
-    local function applyFunctionSearch(query)
-        query = string.lower(tostring(query or ""))
-        for _, tabFrame in pairs(tabs) do
-            for _, obj in ipairs(tabFrame:GetDescendants()) do
-                if obj:IsA("TextButton") then
-                    local parts = {obj.Text or ""}
-                    for _, child in ipairs(obj:GetDescendants()) do
-                        if child:IsA("TextLabel") or child:IsA("TextButton") then
-                            table.insert(parts, child.Text or "")
-                        end
-                    end
-                    local haystack = string.lower(table.concat(parts, " "))
-                    obj.Visible = query == "" or string.find(haystack, query, 1, true) ~= nil
-                end
-            end
-        end
-    end
-
-    searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-        applyFunctionSearch(searchBox.Text)
-    end)
-
     local function createTabContent(name)
         local frame = Instance.new("Frame")
         frame.Size = UDim2.new(1, 0, 1, 0)
@@ -2654,12 +2054,12 @@ local function createCenterModal()
         frame.BorderSizePixel = 0
         frame.Visible = false
         frame.Parent = contentContainer
-
+        
         tabs[name] = frame
         return frame
     end
 
-        local tabInfo = createTabContent("Info")
+    local tabInfo = createTabContent("Info")
     local infoText = Instance.new("TextLabel")
     infoText.Size = UDim2.new(1, 0, 1, 0)
     infoText.Position = UDim2.new(0, 0, 0, 0)
@@ -2693,7 +2093,7 @@ local function createCenterModal()
     local farmPad = Instance.new("UIPadding")
     farmPad.PaddingBottom = UDim.new(0, 10)
     farmPad.Parent = farmScroll
-
+    
     local farmOrder = 0
     local function nextFarmOrder()
         farmOrder += 1
@@ -2732,36 +2132,18 @@ local function createCenterModal()
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
 
-        config.toggles = config.toggles or {}
-        local savedState = config.toggles[titleKey]
-        local state = type(savedState) == "boolean" and savedState or initialState == true
-
+        local state = initialState == true
         local function applyVisualState(isOn, instant)
             local pal = getThemePalette(currentTheme)
             local dur = instant and 0 or 0.2
-
             if isOn then
-                TweenService:Create(btn, TweenInfo.new(dur), {
-                    BackgroundColor3 = pal.activeBg
-                }):Play()
-                TweenService:Create(s, TweenInfo.new(dur), {
-                    Thickness = 1.5,
-                    Color = pal.activeStroke
-                }):Play()
-                TweenService:Create(lbl, TweenInfo.new(dur), {
-                    TextColor3 = Color3.fromRGB(255, 255, 255)
-                }):Play()
+                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.activeBg}):Play()
+                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.5, Color = pal.activeStroke}):Play()
+                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
             else
-                TweenService:Create(btn, TweenInfo.new(dur), {
-                    BackgroundColor3 = pal.offBg
-                }):Play()
-                TweenService:Create(s, TweenInfo.new(dur), {
-                    Thickness = 1.1,
-                    Color = pal.offStroke
-                }):Play()
-                TweenService:Create(lbl, TweenInfo.new(dur), {
-                    TextColor3 = Color3.fromRGB(200, 200, 200)
-                }):Play()
+                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.offBg}):Play()
+                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.1, Color = pal.offStroke}):Play()
+                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(200, 200, 200)}):Play()
             end
         end
 
@@ -2770,14 +2152,7 @@ local function createCenterModal()
         btn.MouseButton1Click:Connect(function()
             state = not state
             applyVisualState(state, false)
-            config.toggles[titleKey] = state
-            saveConfig()
-
-            notify((langDict[currentLang][titleKey] or titleKey) .. (state and " — ON" or " — OFF"))
-
-            if callback then
-                callback(state, lbl)
-            end
+            if callback then callback(state, lbl) end
         end)
 
         table.insert(toggleRefs, {
@@ -2785,12 +2160,8 @@ local function createCenterModal()
             Stroke = s,
             Label = lbl,
             TitleKey = titleKey,
-            GetState = function()
-                return state
-            end,
-            RefreshVisual = function()
-                applyVisualState(state, true)
-            end
+            GetState = function() return state end,
+            RefreshVisual = function() applyVisualState(state, true) end
         })
 
         return btn, s, lbl
@@ -2799,7 +2170,6 @@ local function createCenterModal()
     createToggle(farmScroll, "autoFarm", function(v)
         autoFarmTurn = v
         env.AutoFarmTurn = v
-
         if not v then
             waitingForFarm = false
             isAggroed = false
@@ -2818,7 +2188,6 @@ local function createCenterModal()
         autoReadyTurn = v
         env.AutoReadyTurn = v
         readyGoalPos = nil
-
         if v then
             cachedReadyZone = findReadyZone()
             stepAutoReadyWalk()
@@ -2826,16 +2195,15 @@ local function createCenterModal()
     end)
 
     createToggle(farmScroll, "prioritizeStrong", function(v)
-        prioritizeStrongEnemies = v
-    end, true)
+    prioritizeStrongEnemies = v
+end, true)
 
-    -- AUTO KEY
 
+    -- [РАСКРЫВАЕМЫЙ БЛОК AUTO KEY / АВТО КНОПКА ПРЯМО ПОД КНОПКОЙ ВНУТРИ FARM]
     local keysExpandOrder = nextFarmOrder()
     local keysDrawerOrder = nextFarmOrder()
 
     local keysDropdownOpen = false
-
     local keysExpandBtn = Instance.new("TextButton")
     keysExpandBtn.Size = UDim2.new(1, 0, 0, 32)
     keysExpandBtn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
@@ -2912,31 +2280,16 @@ local function createCenterModal()
     local function refreshKeysExpandVisual(instant)
         local pal = getThemePalette(currentTheme)
         local dur = instant and 0 or 0.2
-
         if keysDropdownOpen then
             keysArrowLbl.Text = "▲"
-            TweenService:Create(keysExpandBtn, TweenInfo.new(dur), {
-                BackgroundColor3 = pal.activeBg
-            }):Play()
-            TweenService:Create(keysExpandStroke, TweenInfo.new(dur), {
-                Thickness = 1.4,
-                Color = pal.activeStroke
-            }):Play()
-            TweenService:Create(keysExpandLbl, TweenInfo.new(dur), {
-                TextColor3 = Color3.fromRGB(255, 255, 255)
-            }):Play()
+            TweenService:Create(keysExpandBtn, TweenInfo.new(dur), {BackgroundColor3 = pal.activeBg}):Play()
+            TweenService:Create(keysExpandStroke, TweenInfo.new(dur), {Thickness = 1.4, Color = pal.activeStroke}):Play()
+            TweenService:Create(keysExpandLbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
         else
             keysArrowLbl.Text = "▼"
-            TweenService:Create(keysExpandBtn, TweenInfo.new(dur), {
-                BackgroundColor3 = pal.offBg
-            }):Play()
-            TweenService:Create(keysExpandStroke, TweenInfo.new(dur), {
-                Thickness = 1.1,
-                Color = pal.offStroke
-            }):Play()
-            TweenService:Create(keysExpandLbl, TweenInfo.new(dur), {
-                TextColor3 = Color3.fromRGB(200, 200, 200)
-            }):Play()
+            TweenService:Create(keysExpandBtn, TweenInfo.new(dur), {BackgroundColor3 = pal.offBg}):Play()
+            TweenService:Create(keysExpandStroke, TweenInfo.new(dur), {Thickness = 1.1, Color = pal.offStroke}):Play()
+            TweenService:Create(keysExpandLbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(200, 200, 200)}):Play()
         end
     end
 
@@ -2972,7 +2325,6 @@ local function createCenterModal()
     local function updateMasterKeyVisual(isOn)
         local pal = getThemePalette(currentTheme)
         local dict = langDict[currentLang]
-
         if isOn then
             masterKeyBtn.BackgroundColor3 = Color3.fromRGB(0, 145, 110)
             masterKeyStroke.Color = Color3.fromRGB(40, 220, 165)
@@ -2986,37 +2338,24 @@ local function createCenterModal()
         end
     end
 
-    autoKeysMasterTurn = config.autoKeysMaster == true
-    env.AutoKeysMasterTurn = autoKeysMasterTurn
-
     masterKeyBtn.MouseButton1Click:Connect(function()
         autoKeysMasterTurn = not autoKeysMasterTurn
-        config.autoKeysMaster = autoKeysMasterTurn
-        saveConfig()
         env.AutoKeysMasterTurn = autoKeysMasterTurn
-
         if autoKeysMasterTurn then
             local now = os.clock()
             for _, kName in ipairs(keyOrder) do
                 keyConfigs[kName].lastPress = now - keyConfigs[kName].delay
             end
         end
-
         updateMasterKeyVisual(autoKeysMasterTurn)
     end)
 
-        local presetValues = {1, 5, 10, 20, 30}
+    local presetValues = {1, 5, 10, 20, 30}
     local minDelay, maxDelay, stepDelay = 0.1, 30.0, 0.1
     local slotVisualUpdaters = {}
 
     for idx, kName in ipairs(keyOrder) do
         local cfg = keyConfigs[kName]
-        local savedKey = config.keys and config.keys[kName]
-
-        if type(savedKey) == "table" then
-            cfg.enabled = savedKey.enabled == true
-            cfg.delay = math.clamp(tonumber(savedKey.delay) or cfg.delay, 0.1, 30)
-        end
 
         local slotFrame = Instance.new("Frame")
         slotFrame.Size = UDim2.new(1, 0, 0, 78)
@@ -3061,7 +2400,6 @@ local function createCenterModal()
             local pal = getThemePalette(currentTheme)
             local dict = langDict[currentLang]
             local suffix = cfg.enabled and dict.keyOnSuffix or dict.keyOffSuffix
-
             if cfg.enabled then
                 kBtn.BackgroundColor3 = pal.activeBg
                 kBtnStroke.Color = pal.activeStroke
@@ -3077,17 +2415,9 @@ local function createCenterModal()
 
         kBtn.MouseButton1Click:Connect(function()
             cfg.enabled = not cfg.enabled
-            config.keys = config.keys or {}
-            config.keys[kName] = {
-                enabled = cfg.enabled,
-                delay = cfg.delay
-            }
-            saveConfig()
-
             if cfg.enabled then
                 cfg.lastPress = os.clock() - cfg.delay
             end
-
             refreshKeyBtnState()
         end)
 
@@ -3144,20 +2474,8 @@ local function createCenterModal()
 
         local function setDelayValue(newVal)
             local pal = getThemePalette(currentTheme)
-            local snapped = math.clamp(
-                math.floor((newVal / stepDelay) + 0.5) * stepDelay,
-                minDelay,
-                maxDelay
-            )
-
+            local snapped = math.clamp(math.floor((newVal / stepDelay) + 0.5) * stepDelay, minDelay, maxDelay)
             cfg.delay = snapped
-            config.keys = config.keys or {}
-            config.keys[kName] = {
-                enabled = cfg.enabled,
-                delay = cfg.delay
-            }
-            saveConfig()
-
             local ratio = (snapped - minDelay) / (maxDelay - minDelay)
             sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
             sliderLbl.Text = string.format(langDict[currentLang].delayPrefix, snapped)
@@ -3208,26 +2526,15 @@ local function createCenterModal()
         end)
 
         local draggingDelay = false
-
         local function applyDelayFromInput(input)
-            if sliderBg.AbsoluteSize.X <= 0 then
-                return
-            end
-
-            local rel = math.clamp(
-                (input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X,
-                0,
-                1
-            )
-
+            if sliderBg.AbsoluteSize.X <= 0 then return end
+            local rel = math.clamp((input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
             local rawVal = minDelay + (maxDelay - minDelay) * rel
             setDelayValue(rawVal)
         end
 
         sliderBg.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingDelay = true
                 sliderDraggingActive = true
                 applyDelayFromInput(input)
@@ -3235,9 +2542,7 @@ local function createCenterModal()
         end)
 
         trackConnection(UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 if draggingDelay then
                     draggingDelay = false
                     sliderDraggingActive = false
@@ -3246,16 +2551,34 @@ local function createCenterModal()
         end))
 
         trackConnection(UserInputService.InputChanged:Connect(function(input)
-            if draggingDelay and (
-                input.UserInputType == Enum.UserInputType.MouseMovement
-                or input.UserInputType == Enum.UserInputType.Touch
-            ) then
+            if draggingDelay and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
                 applyDelayFromInput(input)
             end
         end))
     end
 
-        local tabVisuals = createTabContent("Visuals")
+    keysExpandBtn.MouseButton1Click:Connect(function()
+        keysDropdownOpen = not keysDropdownOpen
+        refreshKeysExpandVisual(false)
+        if keysDropdownOpen then
+            keysDrawer.Visible = true
+            TweenService:Create(keysDrawer, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, drawerExpandedHeight)
+            }):Play()
+        else
+            local closeTween = TweenService:Create(keysDrawer, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                Size = UDim2.new(1, 0, 0, 0)
+            })
+            closeTween:Play()
+            closeTween.Completed:Connect(function()
+                if not keysDropdownOpen then
+                    keysDrawer.Visible = false
+                end
+            end)
+        end
+    end)
+
+    local tabVisuals = createTabContent("Visuals")
     local visualsScroll = Instance.new("ScrollingFrame")
     visualsScroll.Size = UDim2.new(1, 0, 1, 0)
     visualsScroll.BackgroundTransparency = 1
@@ -3268,7 +2591,7 @@ local function createCenterModal()
     visualsList.FillDirection = Enum.FillDirection.Vertical
     visualsList.Padding = UDim.new(0, 6)
     visualsList.Parent = visualsScroll
-
+    
     createToggle(visualsScroll, "playerEsp", function(v)
         othersEspActive = v
         env.OthersEspActive = v
@@ -3288,7 +2611,7 @@ local function createCenterModal()
 
     -- [ВКЛАДКА VOTING / ВЫБОР РЕЖИМОВ]
     local tabVoting = createTabContent("Voting")
-
+    
     local voteToggleBtn, _, voteToggleLbl = createToggle(tabVoting, "autoVoteOff", function(v, lblObj)
         autoVoteTurn = v
         env.AutoVoteTurn = v
@@ -3353,14 +2676,11 @@ local function createCenterModal()
 
         b.MouseButton1Click:Connect(function()
             selectedVoteMode = mode
-            config.voteMode = mode
-            saveConfig()
-            notify("Vote mode: " .. mode)
             refreshVoteButtonsVisual()
         end)
     end
 
-    -- [ВКЛАДКА SETTINGS]
+    -- [ВКЛАДКА SETTINGS: ВЫПАДАЮЩИЕ МЕНЮ ТЕМЫ И ЯЗЫКА]
     local tabSettings = createTabContent("Settings")
     local settingsScroll = Instance.new("ScrollingFrame")
     settingsScroll.Size = UDim2.new(1, 0, 1, 0)
@@ -3402,7 +2722,7 @@ local function createCenterModal()
         end
     end, false, 1)
 
-    createToggle(settingsScroll, "AntiLag", function(v)
+       createToggle(settingsScroll, "AntiLag", function(v)
         antiLagEnabled = v
         env.AntiLagEnabled = v
         refreshAntiLagState()
@@ -3414,8 +2734,20 @@ local function createCenterModal()
         refreshAntiLagState()
     end, false, 4)
 
-    -- Старый переключатель GodMode будет заменён на Second Chance отдельно.
+    createToggle(settingsScroll, "GodMode", function(v)
+        godModeEnabled = v
+        env.GodModeEnabled = v
 
+        if v then
+            armSpawnGrace(1.2)
+
+            local char = player.Character
+            if char then
+                bindHumanoidHealthWatch(char)
+            end
+        end
+    end, false, 2)
+  
     local function createDropdownMenu(optionsList, getCurrentId, getOptionLabel, getHeaderLabel, onSelectOption, orderIdx)
         local isOpen = false
         local rowHeight = 28
@@ -3542,8 +2874,7 @@ local function createCenterModal()
                 container.Size = UDim2.new(1, 0, 0, expandedHeight)
                 TweenService:Create(listFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                     Size = UDim2.new(1, 0, 0, expandedHeight - 36)
-
-                                            }):Play()
+                }):Play()
             else
                 arrowLbl.Text = "▼"
                 container.Size = UDim2.new(1, 0, 0, 32)
@@ -3587,8 +2918,6 @@ local function createCenterModal()
         function() return langDict[currentLang].themeLabel end,
         function(optId)
             currentTheme = optId
-            config.theme = currentTheme
-            saveConfig()
             if applyThemeAndLang then
                 applyThemeAndLang()
             end
@@ -3603,8 +2932,6 @@ local function createCenterModal()
         function() return langDict[currentLang].langLabel end,
         function(optId)
             currentLang = optId
-            config.language = currentLang
-            saveConfig()
             if applyThemeAndLang then
                 applyThemeAndLang()
             end
@@ -3670,10 +2997,10 @@ local function createCenterModal()
         titleLbl.Parent = btn
 
         table.insert(allSideButtons, {
-            Button = btn,
-            Stroke = btnStroke,
-            IconLabel = iconLbl,
-            TitleLabel = titleLbl,
+            Button = btn, 
+            Stroke = btnStroke, 
+            IconLabel = iconLbl, 
+            TitleLabel = titleLbl, 
             TabName = targetTabName,
             LabelKey = labelKey
         })
@@ -3684,7 +3011,6 @@ local function createCenterModal()
             for name, frame in pairs(tabs) do
                 frame.Visible = (name == targetTabName)
             end
-            applyFunctionSearch(searchBox.Text)
         end)
 
         return btn
@@ -3817,45 +3143,219 @@ local function createCenterModal()
     }
 end
 
--- ==========================================
--- [ЗАПУСК ЦЕНТРАЛЬНОГО ОКНА]
--- ==========================================
+local profileMenu, profileStroke, refreshWideMenuLang = createWideMenu()
+local folderModal, folderStroke, uiRefs = createCenterModal()
 
-local centerModal, centerStroke, centerRefs = createCenterModal()
+local bottomBarAccentGrad = Instance.new("UIGradient")
+bottomBarAccentGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(165, 65, 255)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(115, 35, 215)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 65, 255))
+})
+bottomBarAccentGrad.Enabled = false
+bottomBarAccentGrad.Parent = MainBarStroke
 
-local modalOpening = false
+applyThemeAndLang = function()
+    local pal = getThemePalette(currentTheme)
+    local dict = langDict[currentLang]
+
+    MainBar.BackgroundColor3 = pal.mainBg
+    MainBarStroke.Color = pal.mainStroke
+    MainBarStroke.Thickness = pal.mainStrokeThick
+
+    bottomBarAccentGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, pal.gradC0),
+        ColorSequenceKeypoint.new(0.5, pal.gradC1),
+        ColorSequenceKeypoint.new(1, pal.gradC2)
+    })
+    bottomBarAccentGrad.Enabled = pal.useAccentGrad
+
+    profileMenu.BackgroundColor3 = pal.menuBg
+    profileStroke.Color = pal.menuStroke
+
+    folderModal.BackgroundColor3 = pal.modalBg
+    folderStroke.Color = pal.modalStroke
+
+    uiRefs.divider.BackgroundColor3 = pal.dividerBg
+    uiRefs.dividerGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, pal.gradC0),
+        ColorSequenceKeypoint.new(0.5, pal.gradC1),
+        ColorSequenceKeypoint.new(1, pal.gradC2)
+    })
+    uiRefs.dividerGrad.Enabled = pal.useAccentGrad
+
+    uiRefs.keysDrawer.BackgroundColor3 = pal.drawerBg
+    uiRefs.keysDrawerStroke.Color = pal.drawerStroke
+    uiRefs.expandBtn.BackgroundColor3 = pal.offBg
+    uiRefs.expandStroke.Color = pal.offStroke
+
+    uiRefs.infoText.Text = dict.welcome
+    uiRefs.keysExpandLbl.Text = dict.autoKey
+    uiRefs.refreshKeysExpandVisual(true)
+
+    for _, tRef in ipairs(uiRefs.toggleRefs) do
+        if tRef.TitleKey == "autoVoteOff" then
+            tRef.Label.Text = autoVoteTurn and dict.autoVoteOn or dict.autoVoteOff
+        else
+            tRef.Label.Text = dict[tRef.TitleKey] or tRef.Label.Text
+        end
+        tRef.RefreshVisual()
+    end
+
+    uiRefs.refreshThemeDropdown()
+    uiRefs.refreshLangDropdown()
+    uiRefs.refreshVoteButtonsVisual()
+    uiRefs.refreshSideButtonsVisual()
+    uiRefs.updateMasterKeyVisual(autoKeysMasterTurn)
+    for _, fn in ipairs(uiRefs.slotVisualUpdaters) do
+        fn()
+    end
+
+    if refreshWideMenuLang then
+        refreshWideMenuLang()
+    end
+end
+
+applyThemeAndLang()
+
+local wasProfileOpenedBeforeHide = false
+local wasFolderOpenedBeforeHide = false
+
+local function openWideMenu(instant)
+    wasProfileOpenedBeforeHide = true
+    profileMenu.Visible = true
+    if instant then
+        profileMenu.Size = UDim2.new(0, 420, 0, 200)
+        strokeProfile.Thickness = 2.5
+        strokeProfile.Color = Color3.fromRGB(255, 255, 255)
+    else
+        profileMenu.Size = UDim2.new(0, 420, 0, 0)
+        TweenService:Create(strokeProfile, TweenInfo.new(0.2), {Thickness = 2.5, Color = Color3.fromRGB(255, 255, 255)}):Play()
+        TweenService:Create(profileMenu, TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {Size = UDim2.new(0, 420, 0, 200)}):Play()
+    end
+end
+
+local function closeWideMenu(instant, keepState)
+    if not keepState then
+        wasProfileOpenedBeforeHide = false
+    end
+    if instant then
+        profileMenu.Size = UDim2.new(0, 420, 0, 0)
+        profileMenu.Visible = false
+        strokeProfile.Thickness = 1.2
+        strokeProfile.Color = profileBaseColor
+    else
+        TweenService:Create(strokeProfile, TweenInfo.new(0.2), {Thickness = 1.2, Color = profileBaseColor}):Play()
+        TweenService:Create(profileMenu, TweenInfo.new(0.25, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {Size = UDim2.new(0, 420, 0, 0)}):Play()
+        task.wait(0.25)
+        profileMenu.Visible = false
+    end
+end
+
+local function openCenterModal(instant)
+    wasFolderOpenedBeforeHide = true
+    folderModal.AnchorPoint = Vector2.new(0.5, 0.5)
+    folderModal.Position = UDim2.new(0.5, 0, 0.5, 0)
+    folderModal.Visible = true
+    if applySidebarVisualState then
+        applySidebarVisualState(true)
+    end
+    local targetSize = getModalTargetSize()
+    if instant then
+        folderModal.Size = targetSize
+        strokeFolder.Thickness = 2.5
+        strokeFolder.Color = Color3.fromRGB(255, 255, 255)
+    else
+        folderModal.Size = UDim2.new(0, 0, 0, 0)
+        TweenService:Create(strokeFolder, TweenInfo.new(0.2), {Thickness = 2.5, Color = Color3.fromRGB(255, 255, 255)}):Play()
+        TweenService:Create(folderModal, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = targetSize}):Play()
+    end
+end
+
+local function closeCenterModal(instant, keepState)
+    if not keepState then
+        wasFolderOpenedBeforeHide = false
+    end
+    if instant then
+        folderModal.Size = UDim2.new(0, 0, 0, 0)
+        folderModal.Visible = false
+        strokeFolder.Thickness = 1.2
+        strokeFolder.Color = folderBaseColor
+    else
+        TweenService:Create(strokeFolder, TweenInfo.new(0.2), {Thickness = 1.2, Color = folderBaseColor}):Play()
+        TweenService:Create(folderModal, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {Size = UDim2.new(0, 0, 0, 0)}):Play()
+        task.wait(0.25)
+        folderModal.Visible = false
+    end
+end
+
+btnProfile.MouseButton1Click:Connect(function()
+    if profileMenu.Visible then
+        closeWideMenu(false, false)
+    else
+        openWideMenu(false)
+    end
+end)
 
 btnFolder.MouseButton1Click:Connect(function()
-    if modalOpening then
+    if folderModal.Visible then
+        closeCenterModal(false, false)
+    else
+        openCenterModal(false)
+    end
+end)
+
+local function executeToggleAction()
+    isPanelHidden = not isPanelHidden
+    visPos, hidPos = updatePanelLayout()
+    local targetPos = isPanelHidden and hidPos or visPos
+    local targetRotation = isPanelHidden and 180 or 0
+    local tweenInfo = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+    
+    TweenService:Create(MainBar, tweenInfo, {Position = targetPos}):Play()
+    TweenService:Create(ToggleButton, tweenInfo, {Rotation = targetRotation}):Play()
+    
+    if isPanelHidden then
+        if profileMenu.Visible then closeWideMenu(true, true) end
+        if folderModal.Visible then closeCenterModal(true, true) end
+    else
+        task.wait(0.05)
+        if wasProfileOpenedBeforeHide then openWideMenu(false) end
+        if wasFolderOpenedBeforeHide then openCenterModal(false) end
+    end
+end
+
+ToggleButton.MouseButton1Click:Connect(executeToggleAction)
+
+BindButton.MouseButton1Click:Connect(function()
+    isWaitingForKey = true
+    BindButton.Text = "..."
+    bindStroke.Color = Color3.fromRGB(255, 200, 50)
+    
+    task.spawn(function()
+        local startTime = tick()
+        while isWaitingForKey and (tick() - startTime < 5) do
+            task.wait(0.1)
+        end
+        if isWaitingForKey then
+            isWaitingForKey = false
+            BindButton.Text = customToggleKey and customToggleKey.Name:sub(1, 3) or "⌨️"
+            bindStroke.Color = Color3.fromRGB(60, 60, 60)
+        end
+    end)
+end)
+
+trackConnection(UserInputService.InputBegan:Connect(function(input, gp)
+    if not isSessionActive() then return end
+    if isWaitingForKey and input.UserInputType == Enum.UserInputType.Keyboard then
+        customToggleKey = input.KeyCode
+        isWaitingForKey = false
+        BindButton.Text = customToggleKey.Name:sub(1, 3)
+        bindStroke.Color = Color3.fromRGB(50, 200, 100)
         return
     end
-
-    modalOpening = true
-
-    if centerModal.Visible then
-        local closeTween = TweenService:Create(
-            centerModal,
-            TweenInfo.new(0.2, Enum.EasingStyle.Exponential, Enum.EasingDirection.In),
-            {Size = UDim2.new(0, 0, 0, 0)}
-        )
-
-        closeTween:Play()
-        closeTween.Completed:Wait()
-
-        centerModal.Visible = false
-    else
-        centerModal.Visible = true
-        centerModal.Size = UDim2.new(0, 0, 0, 0)
-
-        local openTween = TweenService:Create(
-            centerModal,
-            TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-            {Size = getModalTargetSize()}
-        )
-
-        openTween:Play()
-        openTween.Completed:Wait()
+    
+    if not gp and customToggleKey and input.KeyCode == customToggleKey then
+        executeToggleAction()
     end
-
-    modalOpening = false
-end)
+end))
