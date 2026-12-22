@@ -1,5 +1,5 @@
 --[[ 
-    LandHub (VaisHub Complete) v1.3 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
+    LandHub (VaisHub Complete) v2.0 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
 -- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
@@ -963,13 +963,6 @@ trackConnection(RunService.Stepped:Connect(function()
                 end
             end
 
-            if godModeEnabled and os.clock() >= spawnGraceUntil then
-                local now = os.clock()
-                if now - lastGodModeHeal >= godModeHealInterval then
-                    lastGodModeHeal = now
-                    healHumanoid(hum)
-                end
-            end
         end
     end
     if workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView ~= currentFOV then
@@ -1195,7 +1188,7 @@ local langNames = {
 
 local langDict = {
     en = {
-        welcome = "Thank you for using LandHub!\nNews: We have renamed from Metaforce to LandHub.\nAuto Key now includes the E button (along with Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nHope you enjoy using it :)",
+        welcome = "LANDHUB v2.0\nThank you for using LandHub!\nSecond Chance now has an adjustable HP threshold. Voting modes can be collapsed when not needed.\nAuto Key includes Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B.",
         playerProps = "PLAYER PROPERTIES",
         playerActions = "PLAYER ACTIONS",
         speedFmt = "%d player speed",
@@ -1236,7 +1229,7 @@ local langDict = {
 
     },
     ru = {
-        welcome = "Спасибо что используете LandHub!\nНовости: Мы теперь на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
+        welcome = "LANDHUB v2.0\nСпасибо, что используете LandHub!\nДобавлен ползунок порога HP для Second Chance. Список режимов голосования теперь можно сворачивать.\nВ «Авто кнопке» доступны Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B.",
         playerProps = "СВОЙСТВА ИГРОКА",
         playerActions = "ДЕЙСТВИЯ ИГРОКА",
         speedFmt = "%d скорость игрока",
@@ -2623,14 +2616,45 @@ end, true)
     voteToggleBtn.Size = UDim2.new(1, 0, 0, 32)
     voteToggleBtn.Position = UDim2.new(0, 0, 0, 0)
 
+    local modesCollapseBtn = Instance.new("TextButton")
+    modesCollapseBtn.Size = UDim2.new(1, 0, 0, 30)
+    modesCollapseBtn.Position = UDim2.new(0, 0, 0, 40)
+    modesCollapseBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+    modesCollapseBtn.Text = "Режимы голосования  ▼"
+    modesCollapseBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    modesCollapseBtn.TextSize = 11
+    modesCollapseBtn.Font = Enum.Font.GothamBold
+    modesCollapseBtn.AutoButtonColor = false
+    modesCollapseBtn.Parent = tabVoting
+    local modesCollapseCorner = Instance.new("UICorner")
+    modesCollapseCorner.CornerRadius = UDim.new(0, 6)
+    modesCollapseCorner.Parent = modesCollapseBtn
+    local modesCollapseStroke = Instance.new("UIStroke")
+    modesCollapseStroke.Color = Color3.fromRGB(55, 55, 55)
+    modesCollapseStroke.Parent = modesCollapseBtn
+
+    local modesExpanded = true
     local modesScroll = Instance.new("ScrollingFrame")
-    modesScroll.Size = UDim2.new(1, 0, 1, -40)
-    modesScroll.Position = UDim2.new(0, 0, 0, 40)
+    modesScroll.Size = UDim2.new(1, 0, 1, -78)
+    modesScroll.Position = UDim2.new(0, 0, 0, 78)
     modesScroll.BackgroundTransparency = 1
     modesScroll.BorderSizePixel = 0
     modesScroll.ScrollBarThickness = 4
     modesScroll.CanvasSize = UDim2.new(0, 0, 0, #voteModesList * 36)
     modesScroll.Parent = tabVoting
+
+    modesCollapseBtn.MouseButton1Click:Connect(function()
+        modesExpanded = not modesExpanded
+        if modesExpanded then
+            modesCollapseBtn.Text = "Режимы голосования  ▼"
+            modesScroll.Visible = true
+            modesScroll.Size = UDim2.new(1, 0, 1, -78)
+        else
+            modesCollapseBtn.Text = "Режимы голосования  ▲"
+            modesScroll.Visible = false
+            modesScroll.Size = UDim2.new(1, 0, 0, 0)
+        end
+    end)
 
     local modesListLayout = Instance.new("UIListLayout")
     modesListLayout.FillDirection = Enum.FillDirection.Vertical
@@ -2748,6 +2772,101 @@ end, true)
         end
     end, false, 2)
   
+    -- Adjustable Second Chance HP threshold.
+    local thresholdFrame = Instance.new("Frame")
+    thresholdFrame.Name = "SecondChanceThreshold"
+    thresholdFrame.Size = UDim2.new(1, 0, 0, 58)
+    thresholdFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+    thresholdFrame.BorderSizePixel = 0
+    thresholdFrame.LayoutOrder = 5
+    thresholdFrame.Parent = settingsScroll
+    local thresholdCorner = Instance.new("UICorner")
+    thresholdCorner.CornerRadius = UDim.new(0, 6)
+    thresholdCorner.Parent = thresholdFrame
+    local thresholdStroke = Instance.new("UIStroke")
+    thresholdStroke.Color = Color3.fromRGB(45, 45, 45)
+    thresholdStroke.Parent = thresholdFrame
+
+    local thresholdLabel = Instance.new("TextLabel")
+    thresholdLabel.Size = UDim2.new(1, -20, 0, 22)
+    thresholdLabel.Position = UDim2.new(0, 10, 0, 4)
+    thresholdLabel.BackgroundTransparency = 1
+    thresholdLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+    thresholdLabel.TextSize = 11
+    thresholdLabel.Font = Enum.Font.GothamMedium
+    thresholdLabel.TextXAlignment = Enum.TextXAlignment.Left
+    thresholdLabel.Parent = thresholdFrame
+
+    local thresholdTrack = Instance.new("TextButton")
+    thresholdTrack.Size = UDim2.new(1, -20, 0, 12)
+    thresholdTrack.Position = UDim2.new(0, 10, 0, 34)
+    thresholdTrack.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+    thresholdTrack.Text = ""
+    thresholdTrack.AutoButtonColor = false
+    thresholdTrack.Parent = thresholdFrame
+    local thresholdTrackCorner = Instance.new("UICorner")
+    thresholdTrackCorner.CornerRadius = UDim.new(1, 0)
+    thresholdTrackCorner.Parent = thresholdTrack
+
+    local thresholdFill = Instance.new("Frame")
+    thresholdFill.BackgroundColor3 = Color3.fromRGB(0, 190, 170)
+    thresholdFill.BorderSizePixel = 0
+    thresholdFill.Parent = thresholdTrack
+    local thresholdFillCorner = Instance.new("UICorner")
+    thresholdFillCorner.CornerRadius = UDim.new(1, 0)
+    thresholdFillCorner.Parent = thresholdFill
+
+    local thresholdKnob = Instance.new("Frame")
+    thresholdKnob.Size = UDim2.new(0, 14, 0, 14)
+    thresholdKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+    thresholdKnob.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+    thresholdKnob.BorderSizePixel = 0
+    thresholdKnob.Parent = thresholdTrack
+    local thresholdKnobCorner = Instance.new("UICorner")
+    thresholdKnobCorner.CornerRadius = UDim.new(1, 0)
+    thresholdKnobCorner.Parent = thresholdKnob
+
+    local function refreshThresholdLabel()
+        thresholdLabel.Text = (currentLang == "ru" and "Порог Second Chance: " or "Second Chance HP threshold: ") .. tostring(secondChanceThreshold) .. "%"
+    end
+    local function setSecondChanceThresholdFromX(x)
+        local width = thresholdTrack.AbsoluteSize.X
+        if width <= 0 then return end
+        local ratio = math.clamp((x - thresholdTrack.AbsolutePosition.X) / width, 0, 1)
+        local value = math.clamp(math.floor((5 + ratio * 85) / 5 + 0.5) * 5, 5, 90)
+        secondChanceThreshold = value
+        local fillRatio = (value - 5) / 85
+        thresholdFill.Size = UDim2.new(fillRatio, 0, 1, 0)
+        thresholdKnob.Position = UDim2.new(fillRatio, 0, 0.5, 0)
+        refreshThresholdLabel()
+    end
+    local function refreshThresholdSlider()
+        local ratio = (secondChanceThreshold - 5) / 85
+        thresholdFill.Size = UDim2.new(ratio, 0, 1, 0)
+        thresholdKnob.Position = UDim2.new(ratio, 0, 0.5, 0)
+        refreshThresholdLabel()
+    end
+    local thresholdDragging = false
+    thresholdTrack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            thresholdDragging = true
+            sliderDraggingActive = true
+            setSecondChanceThresholdFromX(input.Position.X)
+        end
+    end)
+    trackConnection(UserInputService.InputChanged:Connect(function(input)
+        if thresholdDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            setSecondChanceThresholdFromX(input.Position.X)
+        end
+    end))
+    trackConnection(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            thresholdDragging = false
+            sliderDraggingActive = false
+        end
+    end))
+    refreshThresholdSlider()
+
     local function createDropdownMenu(optionsList, getCurrentId, getOptionLabel, getHeaderLabel, onSelectOption, orderIdx)
         local isOpen = false
         local rowHeight = 28
@@ -3134,6 +3253,7 @@ end, true)
         refreshLangDropdown = refreshLangDropdown,
         toggleRefs = toggleRefs,
         voteToggleLbl = voteToggleLbl,
+        thresholdLabel = thresholdLabel,
         refreshVoteButtonsVisual = refreshVoteButtonsVisual,
         refreshSideButtonsVisual = refreshSideButtonsVisual,
         slotVisualUpdaters = slotVisualUpdaters,
@@ -3190,6 +3310,9 @@ applyThemeAndLang = function()
     uiRefs.expandStroke.Color = pal.offStroke
 
     uiRefs.infoText.Text = dict.welcome
+    if uiRefs.thresholdLabel then
+        uiRefs.thresholdLabel.Text = (currentLang == "ru" and "Порог Second Chance: " or "Second Chance HP threshold: ") .. tostring(secondChanceThreshold) .. "%"
+    end
     uiRefs.keysExpandLbl.Text = dict.autoKey
     uiRefs.refreshKeysExpandVisual(true)
 
