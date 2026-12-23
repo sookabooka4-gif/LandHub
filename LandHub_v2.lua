@@ -1,5 +1,5 @@
 --[[ 
-    LandHub (VaisHub Complete) v2.5 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
+    LandHub (VaisHub Complete) v2.0 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
 -- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
@@ -463,13 +463,13 @@ local function stepAutoReadyWalk()
     readyTeleportedForVote = true
 end
 
--- Auto Skip / Continue: event-driven watchers are connected only while enabled.
+-- Auto Skip / Continue: low-cost, opt-in event listeners.
 local autoSkipHeliTurn = false
 local autoContinueTurn = false
 local guiWatchConnections = {}
 local watchedGuiObjects = setmetatable({}, {__mode = "k"})
 local clickedGuiButtons = setmetatable({}, {__mode = "k"})
-local modeFailedVisible = false
+local failureLabels = setmetatable({}, {__mode = "k"})
 local guiDescendantConnection = nil
 
 local function disconnectGuiWatchers()
@@ -483,7 +483,7 @@ local function disconnectGuiWatchers()
     table.clear(guiWatchConnections)
     table.clear(watchedGuiObjects)
     table.clear(clickedGuiButtons)
-    modeFailedVisible = false
+    table.clear(failureLabels)
 end
 
 local function guiObjectIsVisible(obj, pg)
@@ -499,61 +499,84 @@ local function normalizedGuiText(text)
     return string.lower((text or ""):gsub("%s+", " ")):gsub("^%s+", ""):gsub("%s+$", "")
 end
 
-local function evaluateWatchedGui(pg)
-    if not autoSkipHeliTurn and not autoContinueTurn then return end
-
-    modeFailedVisible = false
-    for obj in pairs(watchedGuiObjects) do
-        if obj.Parent and obj:IsA("TextLabel")
-            and string.upper(obj.Text or ""):find("MODE FAILED", 1, true)
-            and guiObjectIsVisible(obj, pg) then
-            modeFailedVisible = true
-            break
+local function hasVisibleModeFailed(pg)
+    if not autoContinueTurn then return false end
+    for label in pairs(failureLabels) do
+        if label.Parent and string.upper(label.Text or ""):find("MODE FAILED", 1, true)
+            and guiObjectIsVisible(label, pg) then
+            return true
         end
     end
+    return false
+end
 
-    for obj in pairs(watchedGuiObjects) do
-        if obj.Parent and obj:IsA("TextButton") then
-            local text = normalizedGuiText(obj.Text)
-            local visible = guiObjectIsVisible(obj, pg)
-            local wanted = visible and (
-                (autoSkipHeliTurn and text == "skip heli")
-                or (autoContinueTurn and modeFailedVisible and text == "continue")
-            )
+local function checkButton(button, pg)
+    if not button.Parent then return end
+    if not guiObjectIsVisible(button, pg) then
+        clickedGuiButtons[button] = nil
+        return
+    end
 
-            if not visible or not wanted then
-                clickedGuiButtons[obj] = nil
-            elseif wanted and not clickedGuiButtons[obj] then
-                clickedGuiButtons[obj] = true
-                task.defer(function()
-                    local stillWanted = autoSkipHeliTurn and text == "skip heli"
-                        or autoContinueTurn and modeFailedVisible and text == "continue"
-                    if stillWanted and obj.Parent and guiObjectIsVisible(obj, pg) then
-                        pcall(function() obj:Activate() end)
-                    else
-                        clickedGuiButtons[obj] = nil
-                    end
-                end)
-            end
+    local text = normalizedGuiText(button.Text)
+    local shouldClick = (autoSkipHeliTurn and text == "skip heli")
+        or (autoContinueTurn and text == "continue" and hasVisibleModeFailed(pg))
+
+    if not shouldClick then
+        clickedGuiButtons[button] = nil
+        return
+    end
+    if clickedGuiButtons[button] then return end
+
+    clickedGuiButtons[button] = true
+    task.defer(function()
+        local stillEnabled = (autoSkipHeliTurn and text == "skip heli")
+            or (autoContinueTurn and text == "continue" and hasVisibleModeFailed(pg))
+        if stillEnabled and button.Parent and guiObjectIsVisible(button, pg) then
+            pcall(function() button:Activate() end)
+        else
+            clickedGuiButtons[button] = nil
+        end
+    end)
+end
+
+local function reevaluateContinueButtons(pg)
+    if not autoContinueTurn then return end
+    for button in pairs(watchedGuiObjects) do
+        if button:IsA("TextButton") and normalizedGuiText(button.Text) == "continue" then
+            checkButton(button, pg)
         end
     end
 end
 
 local function watchGuiObject(obj, pg)
     if watchedGuiObjects[obj] then return end
-    if not (obj:IsA("GuiObject") or obj:IsA("TextButton") or obj:IsA("TextLabel")) then return end
-    watchedGuiObjects[obj] = true
-
-    if obj:IsA("GuiObject") then
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(function()
-            evaluateWatchedGui(pg)
-        end))
-    end
-    if obj:IsA("TextButton") or obj:IsA("TextLabel") then
+    if obj:IsA("TextButton") then
+        watchedGuiObjects[obj] = true
+        local function refresh()
+            if autoSkipHeliTurn or autoContinueTurn then checkButton(obj, pg) end
+        end
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refresh))
         table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(function()
             clickedGuiButtons[obj] = nil
-            evaluateWatchedGui(pg)
+            refresh()
         end))
+        refresh()
+    elseif obj:IsA("TextLabel") and autoContinueTurn then
+        watchedGuiObjects[obj] = true
+        if string.upper(obj.Text or ""):find("MODE FAILED", 1, true) then
+            failureLabels[obj] = true
+        end
+        local function refresh()
+            if not autoContinueTurn then return end
+            if string.upper(obj.Text or ""):find("MODE FAILED", 1, true) then
+                failureLabels[obj] = true
+            else
+                failureLabels[obj] = nil
+            end
+            reevaluateContinueButtons(pg)
+        end
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refresh))
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(refresh))
     end
 end
 
@@ -562,24 +585,22 @@ local function startGuiWatchers()
     local pg = player:FindFirstChildOfClass("PlayerGui")
     if not pg then return end
 
-    -- One-time registration; after this, changes are handled by signals, not polling.
+    -- Only inspect button/label instances, never every GuiObject or every frame.
     for _, obj in ipairs(pg:GetDescendants()) do
         watchGuiObject(obj, pg)
     end
     guiDescendantConnection = pg.DescendantAdded:Connect(function(obj)
         if autoSkipHeliTurn or autoContinueTurn then
             watchGuiObject(obj, pg)
-            evaluateWatchedGui(pg)
         end
     end)
-    evaluateWatchedGui(pg)
 end
 
 local function refreshGuiWatchers()
     if autoSkipHeliTurn or autoContinueTurn then
         if not guiDescendantConnection then startGuiWatchers() end
         local pg = player:FindFirstChildOfClass("PlayerGui")
-        if pg then evaluateWatchedGui(pg) end
+        if pg then reevaluateContinueButtons(pg) end
     else
         disconnectGuiWatchers()
     end
@@ -1307,7 +1328,7 @@ local btnFolder, strokeFolder = createButton("rbxassetid://6031302932", folderBa
 local activeBinds = {}
 
 -- [СИСТЕМА ТЕМ И ЯЗЫКОВ]
-local currentTheme = "Black" -- "Black" | "Purple" | "Red" | "Green"
+local currentTheme = "Fire" -- Default LandHub flame theme
 local currentLang = "en" -- "en" | "ru"
 local applyThemeAndLang = nil
 
@@ -1514,8 +1535,8 @@ local function getThemePalette(themeName)
         }
     elseif themeName == "Fire" then
         return {
-            mainBg = Color3.fromRGB(28, 12, 8),
-            mainStroke = Color3.fromRGB(255, 140, 50),
+            mainBg = Color3.fromRGB(22, 9, 6),
+            mainStroke = Color3.fromRGB(255, 145, 55),
             mainStrokeThick = 1.6,
             useAccentGrad = true,
             gradC0 = Color3.fromRGB(255, 180, 50),
@@ -1523,12 +1544,12 @@ local function getThemePalette(themeName)
             gradC2 = Color3.fromRGB(255, 180, 50),
             menuBg = Color3.fromRGB(28, 12, 8),
             menuStroke = Color3.fromRGB(255, 120, 40),
-            modalBg = Color3.fromRGB(25, 11, 7),
+            modalBg = Color3.fromRGB(22, 9, 6),
             modalStroke = Color3.fromRGB(255, 120, 40),
             dividerBg = Color3.fromRGB(255, 140, 50),
-            activeBg = Color3.fromRGB(220, 90, 20),
+            activeBg = Color3.fromRGB(170, 52, 16),
             activeStroke = Color3.fromRGB(255, 180, 80),
-            offBg = Color3.fromRGB(35, 15, 10),
+            offBg = Color3.fromRGB(36, 16, 11),
             offStroke = Color3.fromRGB(100, 45, 20),
             drawerBg = Color3.fromRGB(22, 10, 6),
             drawerStroke = Color3.fromRGB(200, 80, 25),
@@ -2120,40 +2141,69 @@ local function createCenterModal()
     modal.Parent = ScreenGui
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 12)
+    corner.CornerRadius = UDim.new(0, 16)
     corner.Parent = modal
 
     local stroke = Instance.new("UIStroke")
     stroke.Color = Color3.fromRGB(45, 45, 45)
-    stroke.Thickness = 1.2
+    stroke.Thickness = 1.6
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
     stroke.Parent = modal
 
+    local shellGradient = Instance.new("UIGradient")
+    shellGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 170, 65)),
+        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(255, 75, 25)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(115, 30, 12))
+    })
+    shellGradient.Rotation = 0
+    shellGradient.Parent = stroke
+
     local topBar = Instance.new("Frame")
     topBar.Size = UDim2.new(1, 0, 0, 48)
-    topBar.BackgroundTransparency = 1
+    topBar.BackgroundColor3 = Color3.fromRGB(38, 16, 9)
+    topBar.BackgroundTransparency = 0.08
     topBar.Parent = modal
 
+    local topBarCorner = Instance.new("UICorner")
+    topBarCorner.CornerRadius = UDim.new(0, 14)
+    topBarCorner.Parent = topBar
+
+    local topAccent = Instance.new("Frame")
+    topAccent.Name = "FireAccent"
+    topAccent.Size = UDim2.new(1, -28, 0, 2)
+    topAccent.Position = UDim2.new(0, 14, 1, -2)
+    topAccent.BorderSizePixel = 0
+    topAccent.BackgroundColor3 = Color3.fromRGB(255, 105, 30)
+    topAccent.Parent = topBar
+    local topAccentGradient = Instance.new("UIGradient")
+    topAccentGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 75)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 70, 20)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 190, 75))
+    })
+    topAccentGradient.Parent = topAccent
+
     local titleLabel = Instance.new("TextLabel")
-    titleLabel.Size = UDim2.new(0, 200, 1, 0)
+    titleLabel.Size = UDim2.new(1, -105, 1, 0)
     titleLabel.Position = UDim2.new(0, 16, 0, 0)
     titleLabel.BackgroundTransparency = 1
     titleLabel.Text = "LANDHUB  /  CONTROL CENTER"
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
-    titleLabel.TextSize = 16
-    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.TextSize = 15
+    titleLabel.Font = Enum.Font.GothamBlack
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
     titleLabel.Parent = topBar
 
     local versionLabel = Instance.new("TextLabel")
-    versionLabel.Size = UDim2.new(0, 50, 1, 0)
-    versionLabel.Position = UDim2.new(0, 92, 0, 1)
+    versionLabel.Size = UDim2.new(0, 64, 1, 0)
+    versionLabel.Position = UDim2.new(1, -78, 0, 1)
     versionLabel.BackgroundTransparency = 1
-    versionLabel.Text = "v2.4"
+    versionLabel.Text = "v2.6 FIRE"
     versionLabel.TextColor3 = Color3.fromRGB(145, 145, 145)
     versionLabel.TextSize = 12
     versionLabel.Font = Enum.Font.GothamBold
-    versionLabel.TextXAlignment = Enum.TextXAlignment.Left
+    versionLabel.TextXAlignment = Enum.TextXAlignment.Right
     versionLabel.Parent = topBar
 
     local divider = Instance.new("Frame")
@@ -2176,9 +2226,17 @@ local function createCenterModal()
     sideMenu.Name = "SideMenu"
     sideMenu.Size = UDim2.new(0, 42, 1, -66)
     sideMenu.Position = UDim2.new(0, 16, 0, 60)
-    sideMenu.BackgroundTransparency = 1
+    sideMenu.BackgroundColor3 = Color3.fromRGB(31, 14, 9)
+    sideMenu.BackgroundTransparency = 0.12
     sideMenu.ClipsDescendants = true
     sideMenu.Parent = modal
+    local sideCorner = Instance.new("UICorner")
+    sideCorner.CornerRadius = UDim.new(0, 12)
+    sideCorner.Parent = sideMenu
+    local sideStroke = Instance.new("UIStroke")
+    sideStroke.Color = Color3.fromRGB(105, 42, 20)
+    sideStroke.Thickness = 1
+    sideStroke.Parent = sideMenu
 
     local sideLayout = Instance.new("UIListLayout")
     sideLayout.FillDirection = Enum.FillDirection.Vertical
@@ -2186,6 +2244,11 @@ local function createCenterModal()
     sideLayout.VerticalAlignment = Enum.VerticalAlignment.Top
     sideLayout.Padding = UDim.new(0, 8)
     sideLayout.Parent = sideMenu
+    local sidePadding = Instance.new("UIPadding")
+    sidePadding.PaddingTop = UDim.new(0, 8)
+    sidePadding.PaddingLeft = UDim.new(0, 5)
+    sidePadding.PaddingRight = UDim.new(0, 5)
+    sidePadding.Parent = sideMenu
 
     local contentContainer = Instance.new("Frame")
     contentContainer.Name = "ContentContainer"
@@ -2255,7 +2318,7 @@ local function createCenterModal()
     local function createToggle(parent, titleKey, callback, initialState, customOrder)
         local btn = Instance.new("TextButton")
         btn.Size = UDim2.new(1, -4, 0, 42)
-        btn.BackgroundColor3 = Color3.fromRGB(20, 27, 42)
+        btn.BackgroundColor3 = Color3.fromRGB(34, 17, 11)
         btn.Text = ""
         btn.AutoButtonColor = false
         btn.LayoutOrder = customOrder or nextFarmOrder()
@@ -2266,7 +2329,7 @@ local function createCenterModal()
         c.Parent = btn
 
         local s = Instance.new("UIStroke")
-        s.Color = Color3.fromRGB(42, 57, 80)
+        s.Color = Color3.fromRGB(100, 43, 22)
         s.Thickness = 1
         s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         s.Parent = btn
@@ -2308,21 +2371,21 @@ local function createCenterModal()
         local function applyVisualState(isOn, instant)
             local pal = getThemePalette(currentTheme)
             local dur = instant and 0 or 0.16
-            local trackColor = isOn and (pal.activeStroke or Color3.fromRGB(38, 190, 160))
-                or Color3.fromRGB(53, 63, 80)
+            local trackColor = isOn and (pal.accentFill or pal.mainStroke or Color3.fromRGB(255, 120, 35))
+                or Color3.fromRGB(70, 43, 32)
             local knobPos = isOn and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
             TweenService:Create(btn, TweenInfo.new(dur), {
-                BackgroundColor3 = isOn and Color3.fromRGB(22, 38, 52) or Color3.fromRGB(20, 27, 42)
+                BackgroundColor3 = isOn and pal.activeBg or pal.offBg
             }):Play()
             TweenService:Create(s, TweenInfo.new(dur), {
-                Color = isOn and trackColor or Color3.fromRGB(42, 57, 80),
+                Color = isOn and trackColor or pal.offStroke,
                 Thickness = isOn and 1.4 or 1
             }):Play()
             TweenService:Create(track, TweenInfo.new(dur), {BackgroundColor3 = trackColor}):Play()
             TweenService:Create(knob, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 Position = knobPos
             }):Play()
-            lbl.TextColor3 = isOn and Color3.fromRGB(245, 250, 255) or Color3.fromRGB(190, 202, 220)
+            lbl.TextColor3 = isOn and Color3.fromRGB(255, 238, 220) or Color3.fromRGB(205, 185, 174)
         end
 
         applyVisualState(state, true)
@@ -3226,7 +3289,7 @@ end, true)
     end
 
     local refreshThemeDropdown = createDropdownMenu(
-        {"Black", "Purple", "Red", "Green", "Fire"},
+        {"Fire", "Black", "Purple", "Red", "Green"},
         function() return currentTheme end,
         function(optId) return themeNames[currentLang][optId] or optId end,
         function() return langDict[currentLang].themeLabel end,
@@ -3271,15 +3334,15 @@ end, true)
 
     local function createSideTab(iconSymbol, isHighlighted, targetTabName, labelKey)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 32, 0, 32)
-        btn.BackgroundColor3 = isHighlighted and Color3.fromRGB(0, 162, 232) or Color3.fromRGB(22, 22, 22)
+        btn.Size = UDim2.new(0, 32, 0, 34)
+        btn.BackgroundColor3 = isHighlighted and Color3.fromRGB(210, 72, 20) or Color3.fromRGB(39, 18, 12)
         btn.Text = ""
         btn.AutoButtonColor = false
         btn.ClipsDescendants = true
         btn.Parent = sideMenu
 
         local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 6)
+        btnCorner.CornerRadius = UDim.new(0, 9)
         btnCorner.Parent = btn
 
         local btnStroke = Instance.new("UIStroke")
@@ -3363,12 +3426,12 @@ end, true)
         if isSidebarExpanded then
             expandBtn.Text = "◀"
             if modal.Visible then
-                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 580, 0, 310)}):Play()
+                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 700, 0, 430)}):Play()
             end
-            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 132, 1, -55)}):Play()
+            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 132, 1, -66)}):Play()
             TweenService:Create(contentContainer, tweenInfo, {
-                Size = UDim2.new(1, -157, 1, -55),
-                Position = UDim2.new(0, 150, 0, 48)
+                Size = UDim2.new(1, -157, 1, -66),
+                Position = UDim2.new(0, 150, 0, 60)
             }):Play()
 
             for _, item in ipairs(allSideButtons) do
@@ -3379,12 +3442,12 @@ end, true)
         else
             expandBtn.Text = "▶"
             if modal.Visible then
-                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 480, 0, 310)}):Play()
+                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 640, 0, 430)}):Play()
             end
-            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 36, 1, -55)}):Play()
+            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 42, 1, -66)}):Play()
             TweenService:Create(contentContainer, tweenInfo, {
-                Size = UDim2.new(1, -65, 1, -55),
-                Position = UDim2.new(0, 58, 0, 48)
+                Size = UDim2.new(1, -82, 1, -66),
+                Position = UDim2.new(0, 70, 0, 60)
             }):Play()
 
             for _, item in ipairs(allSideButtons) do
@@ -3439,6 +3502,9 @@ end, true)
     return modal, stroke, {
         divider = divider,
         dividerGrad = dividerGrad,
+        sideMenu = sideMenu,
+        sideStroke = sideStroke,
+        topAccent = topAccent,
         infoText = infoText,
         keysExpandLbl = keysExpandLbl,
         keysDrawer = keysDrawer,
@@ -3492,6 +3558,9 @@ applyThemeAndLang = function()
     folderStroke.Color = pal.modalStroke
 
     uiRefs.divider.BackgroundColor3 = pal.dividerBg
+    uiRefs.sideMenu.BackgroundColor3 = pal.drawerBg
+    uiRefs.sideStroke.Color = pal.drawerStroke
+    uiRefs.topAccent.BackgroundColor3 = pal.accentFill
     uiRefs.dividerGrad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, pal.gradC0),
         ColorSequenceKeypoint.new(0.5, pal.gradC1),
