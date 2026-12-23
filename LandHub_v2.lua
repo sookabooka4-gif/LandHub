@@ -1,5 +1,5 @@
 --[[ 
-    LandHub (VaisHub Complete) v2.0 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
+    LandHub (VaisHub Complete) v2.5 + Auto Ready (Instant Walk) + Auto Farm (Enemies/Toilets) + Aggro-Linked Auto Attack + Auto Reset/Godmode + Auto Button (Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B)
 ]]
 
 -- [ИЗОЛЯЦИЯ СЕССИИ И СБРОС СТАРЫХ ФУНКЦИЙ ПРИ ПЕРЕЗАПУСКЕ]
@@ -463,7 +463,7 @@ local function stepAutoReadyWalk()
     readyTeleportedForVote = true
 end
 
--- Auto Skip / Auto Continue: watchers exist ONLY while their toggles are enabled.
+-- Auto Skip / Continue: event-driven watchers are connected only while enabled.
 local autoSkipHeliTurn = false
 local autoContinueTurn = false
 local guiWatchConnections = {}
@@ -489,9 +489,7 @@ end
 local function guiObjectIsVisible(obj, pg)
     local current = obj
     while current and current ~= pg do
-        if current:IsA("GuiObject") and not current.Visible then
-            return false
-        end
+        if current:IsA("GuiObject") and not current.Visible then return false end
         current = current.Parent
     end
     return current == pg
@@ -501,114 +499,89 @@ local function normalizedGuiText(text)
     return string.lower((text or ""):gsub("%s+", " ")):gsub("^%s+", ""):gsub("%s+$", "")
 end
 
-local function updateModeFailedState(label, pg)
-    if not autoContinueTurn then return end
-    local hasText = string.upper(label.Text or ""):find("MODE FAILED", 1, true) ~= nil
-    modeFailedVisible = hasText and guiObjectIsVisible(label, pg)
+local function evaluateWatchedGui(pg)
+    if not autoSkipHeliTurn and not autoContinueTurn then return end
 
-    if modeFailedVisible then
-        for button in pairs(watchedGuiObjects) do
-            if button:IsA("TextButton") and normalizedGuiText(button.Text) == "continue" then
-                local isVisible = guiObjectIsVisible(button, pg)
-                if isVisible and not clickedGuiButtons[button] then
-                    clickedGuiButtons[button] = true
-                    task.defer(function()
-                        if autoContinueTurn and button.Parent and guiObjectIsVisible(button, pg) then
-                            pcall(function() button:Activate() end)
-                        else
-                            clickedGuiButtons[button] = nil
-                        end
-                    end)
-                end
-            end
+    modeFailedVisible = false
+    for obj in pairs(watchedGuiObjects) do
+        if obj.Parent and obj:IsA("TextLabel")
+            and string.upper(obj.Text or ""):find("MODE FAILED", 1, true)
+            and guiObjectIsVisible(obj, pg) then
+            modeFailedVisible = true
+            break
         end
     end
-end
 
-local function checkGuiButton(button, pg)
-    if not button or not button:IsA("TextButton") or not button.Parent then return end
-    if not guiObjectIsVisible(button, pg) then
-        clickedGuiButtons[button] = nil
-        return
-    end
+    for obj in pairs(watchedGuiObjects) do
+        if obj.Parent and obj:IsA("TextButton") then
+            local text = normalizedGuiText(obj.Text)
+            local visible = guiObjectIsVisible(obj, pg)
+            local wanted = visible and (
+                (autoSkipHeliTurn and text == "skip heli")
+                or (autoContinueTurn and modeFailedVisible and text == "continue")
+            )
 
-    local buttonText = normalizedGuiText(button.Text)
-    local shouldClick = (autoSkipHeliTurn and buttonText == "skip heli")
-        or (autoContinueTurn and modeFailedVisible and buttonText == "continue")
-
-    if shouldClick and not clickedGuiButtons[button] then
-        clickedGuiButtons[button] = true
-        task.defer(function()
-            local stillEnabled = (autoSkipHeliTurn and buttonText == "skip heli")
-                or (autoContinueTurn and modeFailedVisible and buttonText == "continue")
-            if stillEnabled and button.Parent and guiObjectIsVisible(button, pg) then
-                pcall(function() button:Activate() end)
-            else
-                clickedGuiButtons[button] = nil
+            if not visible or not wanted then
+                clickedGuiButtons[obj] = nil
+            elseif wanted and not clickedGuiButtons[obj] then
+                clickedGuiButtons[obj] = true
+                task.defer(function()
+                    local stillWanted = autoSkipHeliTurn and text == "skip heli"
+                        or autoContinueTurn and modeFailedVisible and text == "continue"
+                    if stillWanted and obj.Parent and guiObjectIsVisible(obj, pg) then
+                        pcall(function() obj:Activate() end)
+                    else
+                        clickedGuiButtons[obj] = nil
+                    end
+                end)
             end
-        end)
+        end
     end
 end
 
 local function watchGuiObject(obj, pg)
     if watchedGuiObjects[obj] then return end
+    if not (obj:IsA("GuiObject") or obj:IsA("TextButton") or obj:IsA("TextLabel")) then return end
+    watchedGuiObjects[obj] = true
 
-    if obj:IsA("TextButton") then
-        watchedGuiObjects[obj] = true
-        checkGuiButton(obj, pg)
-
+    if obj:IsA("GuiObject") then
         table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(function()
-            if not autoSkipHeliTurn and not autoContinueTurn then return end
-            if not obj.Visible then
-                clickedGuiButtons[obj] = nil
-            else
-                checkGuiButton(obj, pg)
-            end
+            evaluateWatchedGui(pg)
         end))
-
+    end
+    if obj:IsA("TextButton") or obj:IsA("TextLabel") then
         table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(function()
-            if not autoSkipHeliTurn and not autoContinueTurn then return end
             clickedGuiButtons[obj] = nil
-            checkGuiButton(obj, pg)
+            evaluateWatchedGui(pg)
         end))
-
-    elseif obj:IsA("TextLabel") and autoContinueTurn then
-        watchedGuiObjects[obj] = true
-        local function refreshFailureState()
-            if autoContinueTurn and obj.Parent then
-                updateModeFailedState(obj, pg)
-            end
-        end
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refreshFailureState))
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(refreshFailureState))
-        refreshFailureState()
     end
 end
 
 local function startGuiWatchers()
-    if guiDescendantConnection then return end
-    if not autoSkipHeliTurn and not autoContinueTurn then return end
-
+    if guiDescendantConnection or (not autoSkipHeliTurn and not autoContinueTurn) then return end
     local pg = player:FindFirstChildOfClass("PlayerGui")
     if not pg then return end
 
-    -- One initial scan when the user switches a feature ON.
+    -- One-time registration; after this, changes are handled by signals, not polling.
     for _, obj in ipairs(pg:GetDescendants()) do
         watchGuiObject(obj, pg)
     end
-
     guiDescendantConnection = pg.DescendantAdded:Connect(function(obj)
         if autoSkipHeliTurn or autoContinueTurn then
             watchGuiObject(obj, pg)
+            evaluateWatchedGui(pg)
         end
     end)
+    evaluateWatchedGui(pg)
 end
 
 local function refreshGuiWatchers()
-    -- Rebuild only when a toggle changes, so newly enabled feature gets its own listeners.
-    disconnectGuiWatchers()
     if autoSkipHeliTurn or autoContinueTurn then
-        startGuiWatchers()
+        if not guiDescendantConnection then startGuiWatchers() end
+        local pg = player:FindFirstChildOfClass("PlayerGui")
+        if pg then evaluateWatchedGui(pg) end
+    else
+        disconnectGuiWatchers()
     end
 end
 
@@ -1615,7 +1588,7 @@ local function createWideMenu()
     corner.Parent = menu
 
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(45, 45, 45)
+    stroke.Color = Color3.fromRGB(47, 63, 88)
     stroke.Thickness = 1.2
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
     stroke.Parent = menu
@@ -1644,7 +1617,7 @@ local function createWideMenu()
     titleLabel.BackgroundTransparency = 1
     titleLabel.Text = player.DisplayName
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
-    titleLabel.TextSize = 16
+    titleLabel.TextSize = 15
     titleLabel.Font = Enum.Font.GothamBold
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
     titleLabel.Parent = titleHolder
@@ -2124,14 +2097,14 @@ local function createWideMenu()
 end
 
 -- [ЦЕНТРАЛЬНОЕ МОДАЛЬНОЕ ОКНО СО ВКЛАДКАМИ]
-local getModalTargetSize = function() return UDim2.new(0, 480, 0, 310) end
+local getModalTargetSize = function() return UDim2.new(0, 640, 0, 430) end
 local applySidebarVisualState = nil
 
 local function createCenterModal()
     local isSidebarExpanded = false
 
     getModalTargetSize = function()
-        return isSidebarExpanded and UDim2.new(0, 580, 0, 310) or UDim2.new(0, 480, 0, 310)
+        return isSidebarExpanded and UDim2.new(0, 700, 0, 430) or UDim2.new(0, 640, 0, 430)
     end
 
     local modal = Instance.new("Frame")
@@ -2139,7 +2112,7 @@ local function createCenterModal()
     modal.Size = UDim2.new(0, 0, 0, 0)
     modal.Position = UDim2.new(0.5, 0, 0.5, 0)
     modal.AnchorPoint = Vector2.new(0.5, 0.5)
-    modal.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    modal.BackgroundColor3 = Color3.fromRGB(12, 16, 27)
     modal.BorderSizePixel = 0
     modal.ClipsDescendants = true
     modal.Visible = false
@@ -2157,7 +2130,7 @@ local function createCenterModal()
     stroke.Parent = modal
 
     local topBar = Instance.new("Frame")
-    topBar.Size = UDim2.new(1, 0, 0, 40)
+    topBar.Size = UDim2.new(1, 0, 0, 48)
     topBar.BackgroundTransparency = 1
     topBar.Parent = modal
 
@@ -2165,7 +2138,7 @@ local function createCenterModal()
     titleLabel.Size = UDim2.new(0, 200, 1, 0)
     titleLabel.Position = UDim2.new(0, 16, 0, 0)
     titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = "LandHub"
+    titleLabel.Text = "LANDHUB  /  CONTROL CENTER"
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
     titleLabel.TextSize = 16
     titleLabel.Font = Enum.Font.GothamBold
@@ -2176,7 +2149,7 @@ local function createCenterModal()
     versionLabel.Size = UDim2.new(0, 50, 1, 0)
     versionLabel.Position = UDim2.new(0, 92, 0, 1)
     versionLabel.BackgroundTransparency = 1
-    versionLabel.Text = "1.3"
+    versionLabel.Text = "v2.4"
     versionLabel.TextColor3 = Color3.fromRGB(145, 145, 145)
     versionLabel.TextSize = 12
     versionLabel.Font = Enum.Font.GothamBold
@@ -2184,8 +2157,8 @@ local function createCenterModal()
     versionLabel.Parent = topBar
 
     local divider = Instance.new("Frame")
-    divider.Size = UDim2.new(1, -24, 0, 2)
-    divider.Position = UDim2.new(0, 12, 0, 40)
+    divider.Size = UDim2.new(1, -32, 0, 2)
+    divider.Position = UDim2.new(0, 16, 0, 48)
     divider.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
     divider.BorderSizePixel = 0
     divider.Parent = modal
@@ -2201,8 +2174,8 @@ local function createCenterModal()
 
     local sideMenu = Instance.new("Frame")
     sideMenu.Name = "SideMenu"
-    sideMenu.Size = UDim2.new(0, 36, 1, -55)
-    sideMenu.Position = UDim2.new(0, 12, 0, 48)
+    sideMenu.Size = UDim2.new(0, 42, 1, -66)
+    sideMenu.Position = UDim2.new(0, 16, 0, 60)
     sideMenu.BackgroundTransparency = 1
     sideMenu.ClipsDescendants = true
     sideMenu.Parent = modal
@@ -2216,8 +2189,8 @@ local function createCenterModal()
 
     local contentContainer = Instance.new("Frame")
     contentContainer.Name = "ContentContainer"
-    contentContainer.Size = UDim2.new(1, -65, 1, -55)
-    contentContainer.Position = UDim2.new(0, 58, 0, 48)
+    contentContainer.Size = UDim2.new(1, -82, 1, -66)
+    contentContainer.Position = UDim2.new(0, 70, 0, 60)
     contentContainer.BackgroundTransparency = 1
     contentContainer.Parent = modal
 
@@ -2281,51 +2254,78 @@ local function createCenterModal()
 
     local function createToggle(parent, titleKey, callback, initialState, customOrder)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 32)
-        btn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+        btn.Size = UDim2.new(1, -4, 0, 42)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 27, 42)
         btn.Text = ""
         btn.AutoButtonColor = false
         btn.LayoutOrder = customOrder or nextFarmOrder()
         btn.Parent = parent
 
         local c = Instance.new("UICorner")
-        c.CornerRadius = UDim.new(0, 6)
+        c.CornerRadius = UDim.new(0, 9)
         c.Parent = btn
 
         local s = Instance.new("UIStroke")
-        s.Color = Color3.fromRGB(40, 40, 40)
-        s.Thickness = 1.1
+        s.Color = Color3.fromRGB(42, 57, 80)
+        s.Thickness = 1
         s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         s.Parent = btn
 
         local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -12, 1, 0)
-        lbl.Position = UDim2.new(0, 12, 0, 0)
+        lbl.Size = UDim2.new(1, -88, 1, 0)
+        lbl.Position = UDim2.new(0, 14, 0, 0)
         lbl.BackgroundTransparency = 1
         lbl.Text = langDict[currentLang][titleKey] or titleKey
-        lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+        lbl.TextColor3 = Color3.fromRGB(220, 230, 245)
         lbl.TextSize = 12
-        lbl.Font = Enum.Font.GothamMedium
+        lbl.Font = Enum.Font.GothamSemibold
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
+
+        local track = Instance.new("Frame")
+        track.Name = "SwitchTrack"
+        track.Size = UDim2.new(0, 42, 0, 23)
+        track.Position = UDim2.new(1, -56, 0.5, -11)
+        track.BackgroundColor3 = Color3.fromRGB(53, 63, 80)
+        track.BorderSizePixel = 0
+        track.Parent = btn
+        local trackCorner = Instance.new("UICorner")
+        trackCorner.CornerRadius = UDim.new(1, 0)
+        trackCorner.Parent = track
+
+        local knob = Instance.new("Frame")
+        knob.Name = "SwitchKnob"
+        knob.Size = UDim2.new(0, 17, 0, 17)
+        knob.Position = UDim2.new(0, 3, 0.5, -8)
+        knob.BackgroundColor3 = Color3.fromRGB(235, 240, 248)
+        knob.BorderSizePixel = 0
+        knob.Parent = track
+        local knobCorner = Instance.new("UICorner")
+        knobCorner.CornerRadius = UDim.new(1, 0)
+        knobCorner.Parent = knob
 
         local state = initialState == true
         local function applyVisualState(isOn, instant)
             local pal = getThemePalette(currentTheme)
-            local dur = instant and 0 or 0.2
-            if isOn then
-                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.activeBg}):Play()
-                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.5, Color = pal.activeStroke}):Play()
-                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-            else
-                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.offBg}):Play()
-                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.1, Color = pal.offStroke}):Play()
-                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(200, 200, 200)}):Play()
-            end
+            local dur = instant and 0 or 0.16
+            local trackColor = isOn and (pal.activeStroke or Color3.fromRGB(38, 190, 160))
+                or Color3.fromRGB(53, 63, 80)
+            local knobPos = isOn and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+            TweenService:Create(btn, TweenInfo.new(dur), {
+                BackgroundColor3 = isOn and Color3.fromRGB(22, 38, 52) or Color3.fromRGB(20, 27, 42)
+            }):Play()
+            TweenService:Create(s, TweenInfo.new(dur), {
+                Color = isOn and trackColor or Color3.fromRGB(42, 57, 80),
+                Thickness = isOn and 1.4 or 1
+            }):Play()
+            TweenService:Create(track, TweenInfo.new(dur), {BackgroundColor3 = trackColor}):Play()
+            TweenService:Create(knob, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Position = knobPos
+            }):Play()
+            lbl.TextColor3 = isOn and Color3.fromRGB(245, 250, 255) or Color3.fromRGB(190, 202, 220)
         end
 
         applyVisualState(state, true)
-
         btn.MouseButton1Click:Connect(function()
             state = not state
             applyVisualState(state, false)
@@ -2340,7 +2340,6 @@ local function createCenterModal()
             GetState = function() return state end,
             RefreshVisual = function() applyVisualState(state, true) end
         })
-
         return btn, s, lbl
     end
 
