@@ -463,7 +463,8 @@ local function stepAutoReadyWalk()
     readyTeleportedForVote = true
 end
 
--- Auto Skip / Continue: low-cost, opt-in event listeners.
+-- Auto Skip / Continue: event-driven, supports TextButton and ImageButton.
+-- Watchers exist only while at least one toggle is enabled.
 local autoSkipHeliTurn = false
 local autoContinueTurn = false
 local guiWatchConnections = {}
@@ -495,8 +496,8 @@ local function guiObjectIsVisible(obj, pg)
     return current == pg
 end
 
-local function normalizedGuiText(text)
-    return string.lower((text or ""):gsub("%s+", " ")):gsub("^%s+", ""):gsub("%s+$", "")
+local function normalizedGuiText(value)
+    return string.lower((value or ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
 local function hasVisibleModeFailed(pg)
@@ -510,6 +511,32 @@ local function hasVisibleModeFailed(pg)
     return false
 end
 
+-- Text can be on the button itself, on a child TextLabel, or in its name.
+local function getButtonText(button)
+    local pieces = {}
+    if button:IsA("TextButton") then table.insert(pieces, button.Text or "") end
+    table.insert(pieces, button.Name or "")
+    for _, child in ipairs(button:GetDescendants()) do
+        if child:IsA("TextLabel") or child:IsA("TextButton") then
+            table.insert(pieces, child.Text or "")
+        end
+    end
+    return normalizedGuiText(table.concat(pieces, " "))
+end
+
+local function isSkipHeliButton(button)
+    local value = getButtonText(button)
+    return value:find("skip heli", 1, true) ~= nil
+        or value:find("skip helicopter", 1, true) ~= nil
+end
+
+local function isContinueButton(button)
+    local value = getButtonText(button)
+    -- Keep the match narrow so unrelated buttons containing 'continue' aren't clicked.
+    return value == "continue" or value:find(" continue ", 1, true) ~= nil
+        or value:match("^continue[%p%s]") ~= nil
+end
+
 local function checkButton(button, pg)
     if not button.Parent then return end
     if not guiObjectIsVisible(button, pg) then
@@ -517,11 +544,9 @@ local function checkButton(button, pg)
         return
     end
 
-    local text = normalizedGuiText(button.Text)
-    local shouldClick = (autoSkipHeliTurn and text == "skip heli")
-        or (autoContinueTurn and text == "continue" and hasVisibleModeFailed(pg))
-
-    if not shouldClick then
+    local skipMatch = autoSkipHeliTurn and isSkipHeliButton(button)
+    local continueMatch = autoContinueTurn and isContinueButton(button) and hasVisibleModeFailed(pg)
+    if not skipMatch and not continueMatch then
         clickedGuiButtons[button] = nil
         return
     end
@@ -529,9 +554,10 @@ local function checkButton(button, pg)
 
     clickedGuiButtons[button] = true
     task.defer(function()
-        local stillEnabled = (autoSkipHeliTurn and text == "skip heli")
-            or (autoContinueTurn and text == "continue" and hasVisibleModeFailed(pg))
-        if stillEnabled and button.Parent and guiObjectIsVisible(button, pg) then
+        local stillMatches = button.Parent and guiObjectIsVisible(button, pg)
+            and ((autoSkipHeliTurn and isSkipHeliButton(button))
+                or (autoContinueTurn and isContinueButton(button) and hasVisibleModeFailed(pg)))
+        if stillMatches then
             pcall(function() button:Activate() end)
         else
             clickedGuiButtons[button] = nil
@@ -542,32 +568,39 @@ end
 local function reevaluateContinueButtons(pg)
     if not autoContinueTurn then return end
     for button in pairs(watchedGuiObjects) do
-        if button:IsA("TextButton") and normalizedGuiText(button.Text) == "continue" then
-            checkButton(button, pg)
-        end
+        if button:IsA("GuiButton") then checkButton(button, pg) end
     end
 end
 
 local function watchGuiObject(obj, pg)
     if watchedGuiObjects[obj] then return end
-    if obj:IsA("TextButton") then
+    if obj:IsA("GuiButton") and (autoSkipHeliTurn or autoContinueTurn) then
         watchedGuiObjects[obj] = true
         local function refresh()
             if autoSkipHeliTurn or autoContinueTurn then checkButton(obj, pg) end
         end
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refresh))
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(function()
-            clickedGuiButtons[obj] = nil
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(function()
+            if not obj.Visible then clickedGuiButtons[obj] = nil end
             refresh()
+        end))
+        if obj:IsA("TextButton") then
+            table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(function()
+                clickedGuiButtons[obj] = nil
+                refresh()
+            end))
+        end
+        table.insert(guiWatchConnections, obj.DescendantAdded:Connect(function(child)
+            if child:IsA("TextLabel") or child:IsA("TextButton") then
+                table.insert(guiWatchConnections, child:GetPropertyChangedSignal("Text"):Connect(function()
+                    clickedGuiButtons[obj] = nil
+                    refresh()
+                end))
+            end
         end))
         refresh()
     elseif obj:IsA("TextLabel") and autoContinueTurn then
         watchedGuiObjects[obj] = true
-        if string.upper(obj.Text or ""):find("MODE FAILED", 1, true) then
-            failureLabels[obj] = true
-        end
-        local function refresh()
-            if not autoContinueTurn then return end
+        local function refreshFailure()
             if string.upper(obj.Text or ""):find("MODE FAILED", 1, true) then
                 failureLabels[obj] = true
             else
@@ -575,8 +608,9 @@ local function watchGuiObject(obj, pg)
             end
             reevaluateContinueButtons(pg)
         end
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refresh))
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(refresh))
+        refreshFailure()
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refreshFailure))
+        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(refreshFailure))
     end
 end
 
@@ -584,15 +618,9 @@ local function startGuiWatchers()
     if guiDescendantConnection or (not autoSkipHeliTurn and not autoContinueTurn) then return end
     local pg = player:FindFirstChildOfClass("PlayerGui")
     if not pg then return end
-
-    -- Only inspect button/label instances, never every GuiObject or every frame.
-    for _, obj in ipairs(pg:GetDescendants()) do
-        watchGuiObject(obj, pg)
-    end
+    for _, obj in ipairs(pg:GetDescendants()) do watchGuiObject(obj, pg) end
     guiDescendantConnection = pg.DescendantAdded:Connect(function(obj)
-        if autoSkipHeliTurn or autoContinueTurn then
-            watchGuiObject(obj, pg)
-        end
+        if autoSkipHeliTurn or autoContinueTurn then watchGuiObject(obj, pg) end
     end)
 end
 
