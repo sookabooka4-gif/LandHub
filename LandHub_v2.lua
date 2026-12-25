@@ -67,6 +67,35 @@ local VIM = game:GetService("VirtualInputManager")
 local player = Players.LocalPlayer
 local guiName = "VaisHubComplete"
 
+-- LANDHUB V2.0: settings persistence (executor file APIs are optional)
+local CONFIG_FILE = "LandHub_v2_config.json"
+local config = {
+    theme = "Black", language = "en", voteMode = "Normal",
+    toggles = {}, sliders = {}, keys = {}, autoKeysMaster = false
+}
+local function loadConfig()
+    if type(readfile) ~= "function" or type(isfile) ~= "function" then return end
+    local ok, raw = pcall(function()
+        if isfile(CONFIG_FILE) then return readfile(CONFIG_FILE) end
+    end)
+    if ok and type(raw) == "string" and raw ~= "" then
+        local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+        if decodedOk and type(decoded) == "table" then
+            for k, v in pairs(decoded) do config[k] = v end
+        end
+    end
+end
+local savePending = false
+local function saveConfig()
+    if type(writefile) ~= "function" or savePending then return end
+    savePending = true
+    task.delay(0.35, function()
+        savePending = false
+        pcall(function() writefile(CONFIG_FILE, HttpService:JSONEncode(config)) end)
+    end)
+end
+loadConfig()
+
 -- [ОЧИСТКА]
 for _, oldGui in ipairs(CoreGui:GetChildren()) do
     if oldGui.Name == guiName or oldGui.Name == "ExactCenteredBar" or oldGui.Name == "CleanMiniBar" or oldGui.Name == "ExactBottomBar" or oldGui.Name == "VaisLoadingScreenTransparent" then
@@ -204,6 +233,74 @@ ScreenGui.Parent = CoreGui
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
+-- V2.0 notification toasts
+local toastHolder = Instance.new("Frame")
+toastHolder.Name = "LandHubNotifications"
+toastHolder.Size = UDim2.new(0, 280, 0, 220)
+toastHolder.Position = UDim2.new(1, -16, 0, 16)
+toastHolder.AnchorPoint = Vector2.new(1, 0)
+toastHolder.BackgroundTransparency = 1
+toastHolder.Parent = ScreenGui
+local toastLayout = Instance.new("UIListLayout")
+toastLayout.Padding = UDim.new(0, 6)
+toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+toastLayout.Parent = toastHolder
+
+local function notify(message, duration)
+    local toast = Instance.new("Frame")
+    toast.Size = UDim2.new(1, 0, 0, 40)
+    toast.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+    toast.BackgroundTransparency = 0.08
+    toast.BorderSizePixel = 0
+    toast.Parent = toastHolder
+    local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 7); c.Parent = toast
+    local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(0, 205, 185); s.Thickness = 1.1; s.Parent = toast
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -16, 1, 0)
+    label.Position = UDim2.new(0, 8, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = tostring(message)
+    label.TextColor3 = Color3.fromRGB(240, 240, 240)
+    label.TextSize = 12
+    label.Font = Enum.Font.GothamMedium
+    label.TextWrapped = true
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = toast
+    task.delay(duration or 2.5, function()
+        if toast and toast.Parent then toast:Destroy() end
+    end)
+end
+
+-- V2.0 FPS / ping monitor
+local statsLabel = Instance.new("TextLabel")
+statsLabel.Name = "LandHubStats"
+statsLabel.Size = UDim2.new(0, 155, 0, 25)
+statsLabel.Position = UDim2.new(0, 14, 0, 14)
+statsLabel.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+statsLabel.BackgroundTransparency = 0.15
+statsLabel.TextColor3 = Color3.fromRGB(235, 235, 235)
+statsLabel.TextSize = 12
+statsLabel.Font = Enum.Font.GothamBold
+statsLabel.Text = "FPS: -- | Ping: --"
+statsLabel.Parent = ScreenGui
+local statsCorner = Instance.new("UICorner"); statsCorner.CornerRadius = UDim.new(0, 6); statsCorner.Parent = statsLabel
+local statsStroke = Instance.new("UIStroke"); statsStroke.Color = Color3.fromRGB(0, 205, 185); statsStroke.Thickness = 1; statsStroke.Parent = statsLabel
+local fpsFrames, fpsTime, fpsValue = 0, 0, 0
+trackConnection(RunService.RenderStepped:Connect(function(dt)
+    fpsFrames += 1
+    fpsTime += dt
+    if fpsTime >= 0.5 then
+        fpsValue = math.floor(fpsFrames / math.max(fpsTime, 0.001) + 0.5)
+        fpsFrames, fpsTime = 0, 0
+        local ping = "--"
+        pcall(function()
+            local item = game:GetService("Stats").Network.ServerStatsItem:FindFirstChild("Data Ping")
+            if item then ping = item:GetValueString():gsub(" ms", "") end
+        end)
+        statsLabel.Text = string.format("FPS: %d | Ping: %s ms", fpsValue, tostring(ping))
+    end
+end))
+
 local function isSessionActive()
     return env.LandHubResetToken == currentSessionToken and ScreenGui.Parent ~= nil
 end
@@ -223,26 +320,38 @@ _G.FlightEnabled = false
 local noclipConnection
 local flightStrokeRef, noclipStrokeRef
 
--- [СОСТОЯНИЯ SECOND CHANCE]
+-- [СОСТОЯНИЯ GODMODE]
 local godModeEnabled = false
-
--- Порог срабатывания в процентах HP.
--- Например, 30 означает срабатывание при 30% здоровья.
-local secondChanceThreshold = 30
-
+local godModeHealInterval = 0.1
+local lastGodModeHeal = 0
+local isHealing = false
 local spawnGraceUntil = 0
+local resetDebounce = false
 local healthConn = nil
 
 local function armSpawnGrace(duration)
     spawnGraceUntil = os.clock() + (duration or 1.2)
 end
 
-local function triggerCharacterReset(hum)
-    if not hum or hum.Health <= 0 then return end
+local function isLowHealth(hum)
+    if not hum or hum.Health <= 0 then return false end
+    local effectiveThreshold = math.max(3, math.floor(hum.MaxHealth * 0.03))
+    return hum.Health <= effectiveThreshold
+end
 
-    pcall(function()
-        hum.Health = 0
-    end)
+local function triggerCharacterReset(hum)
+    if resetDebounce or not hum or hum.Health <= 0 then return end
+    resetDebounce = true
+    pcall(function() hum.Health = 0 end)
+    task.delay(1.5, function() resetDebounce = false end)
+end
+
+local function healHumanoid(hum)
+    if isHealing or not hum or hum.Health <= 0 then return end
+    if hum.Health >= hum.MaxHealth then return end
+    isHealing = true
+    pcall(function() hum.Health = hum.MaxHealth end)
+    isHealing = false
 end
 
 local function bindHumanoidHealthWatch(character)
@@ -250,31 +359,27 @@ local function bindHumanoidHealthWatch(character)
         healthConn:Disconnect()
         healthConn = nil
     end
-
     armSpawnGrace(1.2)
 
-    local hum = character:FindFirstChildOfClass("Humanoid")
-        or character:WaitForChild("Humanoid", 5)
-
+    local hum = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
     if not hum then return end
-
-    local alreadyTriggered = false
 
     healthConn = trackConnection(hum.HealthChanged:Connect(function(newHealth)
         if not isSessionActive() or not godModeEnabled then return end
-        if alreadyTriggered then return end
         if os.clock() < spawnGraceUntil then return end
-        if hum.MaxHealth <= 0 then return end
-        if newHealth <= 0 then return end
 
-        local hpPercent = (newHealth / hum.MaxHealth) * 100
+        -- 1) Спочатку плавне лікування
+        if newHealth > 0 and newHealth < hum.MaxHealth then
+            healHumanoid(hum)
+        end
 
-        if hpPercent <= secondChanceThreshold then
-            alreadyTriggered = true
+        -- 2) Fallback: якщо все одно мало HP — ресет
+        if isLowHealth(hum) then
             triggerCharacterReset(hum)
         end
     end))
 end
+
 
 if player.Character then
     bindHumanoidHealthWatch(player.Character)
@@ -282,7 +387,7 @@ end
 
 -- [ПЕРЕМЕННЫЕ ДЛЯ АВТОГОЛОСОВАНИЯ]
 local autoVoteTurn = false
-local selectedVoteMode = "Normal"
+local selectedVoteMode = type(config.voteMode) == "string" and config.voteMode or "Normal"
 local voteModesList = {
     "Normal", "Hard", "Extreme", "Insane", "Nightmare", 
     "BossRush", "ThunderStorm", "Zombie", "ZombieV2", "Christmas", 
@@ -379,24 +484,15 @@ end)
 
 local function findReadyZone()
     local maps = workspace:FindFirstChild("Maps") or workspace:FindFirstChild("Map")
-    if not maps then return nil end
-
-    local exactNames = {
-        readyzone = true,
-        ready_zone = true,
-        readycheckpoint = true,
-        ready_checkpoint = true,
-        readyarea = true,
-        ready_area = true,
-    }
-
-    for _, v in ipairs(maps:GetDescendants()) do
-        if v:IsA("BasePart") then
-            local normalized = string.lower(v.Name):gsub("[%s%-]", "_")
-            local compact = normalized:gsub("_", "")
-            if exactNames[normalized] or exactNames[compact] then
-                return v
-            end
+    local targetFolder = maps or workspace
+    for _, v in ipairs(targetFolder:GetChildren()) do
+        if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+            return v
+        end
+    end
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") and (v.Name:lower():find("ready") or v.Name:lower():find("zone")) then
+            return v
         end
     end
     return nil
@@ -409,228 +505,35 @@ local function pickReadyGoal(zonePart)
     return zonePart.Position + Vector3.new(math.cos(angle) * offset, 0, math.sin(angle) * offset)
 end
 
--- Auto Ready: ждём завершения голосования, затем телепортируемся
--- только к явно названной ReadyZone/ReadyCheckpoint внутри Maps/Map.
-local readySawVoteScreen = false
-local readyTeleportedForVote = false
-local lastReadyCheck = 0
-
-local function getVoteScreen()
-    local pg = player:FindFirstChildOfClass("PlayerGui")
-    local play = pg and pg:FindFirstChild("Play")
-    return play and play:FindFirstChild("VoteScreen") or nil
-end
-
 local function stepAutoReadyWalk()
     if not autoReadyTurn then
         readyGoalPos = nil
-        readySawVoteScreen = false
-        readyTeleportedForVote = false
         return
     end
-
-    local now = os.clock()
-    if now - lastReadyCheck < 0.5 then return end
-    lastReadyCheck = now
-
-    local voteScreen = getVoteScreen()
-    if not voteScreen then
-        -- Без подтверждённого VoteScreen не угадываем момент окончания голосования.
-        return
+    if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then
+        cachedReadyZone = findReadyZone()
+        readyGoalPos = nil
     end
-
-    if voteScreen.Visible then
-        readySawVoteScreen = true
-        readyTeleportedForVote = false
-        return
-    end
-
-    if not readySawVoteScreen or readyTeleportedForVote then return end
-
-    local zone = cachedReadyZone
-    if not zone or not zone:IsDescendantOf(workspace) then
-        zone = findReadyZone()
-        cachedReadyZone = zone
-    end
-    if not zone then return end
+    if not cachedReadyZone or not cachedReadyZone:IsDescendantOf(workspace) then return end
 
     local char = player.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hum or not hrp or hum.Health <= 0 then return end
 
-    hrp.CFrame = zone.CFrame * CFrame.new(0, zone.Size.Y / 2 + 3, 0)
-    readyTeleportedForVote = true
-end
+    local zoneDist = (cachedReadyZone.Position - hrp.Position).Magnitude
+    if zoneDist > 250 then return end
 
--- Auto Skip / Continue: event-driven, supports TextButton and ImageButton.
--- Watchers exist only while at least one toggle is enabled.
-local autoSkipHeliTurn = false
-local autoContinueTurn = false
-local guiWatchConnections = {}
-local watchedGuiObjects = setmetatable({}, {__mode = "k"})
-local clickedGuiButtons = setmetatable({}, {__mode = "k"})
-local failureLabels = setmetatable({}, {__mode = "k"})
-local guiDescendantConnection = nil
-
-local function disconnectGuiWatchers()
-    if guiDescendantConnection then
-        pcall(function() guiDescendantConnection:Disconnect() end)
-        guiDescendantConnection = nil
+    if not readyGoalPos or (readyGoalPos - cachedReadyZone.Position).Magnitude > 12 then
+        readyGoalPos = pickReadyGoal(cachedReadyZone)
     end
-    for _, connection in ipairs(guiWatchConnections) do
-        pcall(function() connection:Disconnect() end)
-    end
-    table.clear(guiWatchConnections)
-    table.clear(watchedGuiObjects)
-    table.clear(clickedGuiButtons)
-    table.clear(failureLabels)
-end
 
-local function guiObjectIsVisible(obj, pg)
-    local current = obj
-    while current and current ~= pg do
-        if current:IsA("GuiObject") and not current.Visible then return false end
-        current = current.Parent
-    end
-    return current == pg
-end
-
-local function normalizedGuiText(value)
-    return string.lower((value or ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
-local function hasVisibleModeFailed(pg)
-    if not autoContinueTurn then return false end
-    for label in pairs(failureLabels) do
-        if label.Parent and string.upper(label.Text or ""):find("MODE FAILED", 1, true)
-            and guiObjectIsVisible(label, pg) then
-            return true
+    if readyGoalPos and (readyGoalPos - hrp.Position).Magnitude > 2.5 then
+        local now = os.clock()
+        if now - lastMoveIssueTime >= 0.25 then
+            lastMoveIssueTime = now
+            hum:MoveTo(readyGoalPos)
         end
-    end
-    return false
-end
-
--- Text can be on the button itself, on a child TextLabel, or in its name.
-local function getButtonText(button)
-    local pieces = {}
-    if button:IsA("TextButton") then table.insert(pieces, button.Text or "") end
-    table.insert(pieces, button.Name or "")
-    for _, child in ipairs(button:GetDescendants()) do
-        if child:IsA("TextLabel") or child:IsA("TextButton") then
-            table.insert(pieces, child.Text or "")
-        end
-    end
-    return normalizedGuiText(table.concat(pieces, " "))
-end
-
-local function isSkipHeliButton(button)
-    local value = getButtonText(button)
-    return value:find("skip heli", 1, true) ~= nil
-        or value:find("skip helicopter", 1, true) ~= nil
-end
-
-local function isContinueButton(button)
-    local value = getButtonText(button)
-    -- Keep the match narrow so unrelated buttons containing 'continue' aren't clicked.
-    return value == "continue" or value:find(" continue ", 1, true) ~= nil
-        or value:match("^continue[%p%s]") ~= nil
-end
-
-local function checkButton(button, pg)
-    if not button.Parent then return end
-    if not guiObjectIsVisible(button, pg) then
-        clickedGuiButtons[button] = nil
-        return
-    end
-
-    local skipMatch = autoSkipHeliTurn and isSkipHeliButton(button)
-    local continueMatch = autoContinueTurn and isContinueButton(button) and hasVisibleModeFailed(pg)
-    if not skipMatch and not continueMatch then
-        clickedGuiButtons[button] = nil
-        return
-    end
-    if clickedGuiButtons[button] then return end
-
-    clickedGuiButtons[button] = true
-    task.defer(function()
-        local stillMatches = button.Parent and guiObjectIsVisible(button, pg)
-            and ((autoSkipHeliTurn and isSkipHeliButton(button))
-                or (autoContinueTurn and isContinueButton(button) and hasVisibleModeFailed(pg)))
-        if stillMatches then
-            pcall(function() button:Activate() end)
-        else
-            clickedGuiButtons[button] = nil
-        end
-    end)
-end
-
-local function reevaluateContinueButtons(pg)
-    if not autoContinueTurn then return end
-    for button in pairs(watchedGuiObjects) do
-        if button:IsA("GuiButton") then checkButton(button, pg) end
-    end
-end
-
-local function watchGuiObject(obj, pg)
-    if watchedGuiObjects[obj] then return end
-    if obj:IsA("GuiButton") and (autoSkipHeliTurn or autoContinueTurn) then
-        watchedGuiObjects[obj] = true
-        local function refresh()
-            if autoSkipHeliTurn or autoContinueTurn then checkButton(obj, pg) end
-        end
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(function()
-            if not obj.Visible then clickedGuiButtons[obj] = nil end
-            refresh()
-        end))
-        if obj:IsA("TextButton") then
-            table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(function()
-                clickedGuiButtons[obj] = nil
-                refresh()
-            end))
-        end
-        table.insert(guiWatchConnections, obj.DescendantAdded:Connect(function(child)
-            if child:IsA("TextLabel") or child:IsA("TextButton") then
-                table.insert(guiWatchConnections, child:GetPropertyChangedSignal("Text"):Connect(function()
-                    clickedGuiButtons[obj] = nil
-                    refresh()
-                end))
-            end
-        end))
-        refresh()
-    elseif obj:IsA("TextLabel") and autoContinueTurn then
-        watchedGuiObjects[obj] = true
-        local function refreshFailure()
-            if string.upper(obj.Text or ""):find("MODE FAILED", 1, true) then
-                failureLabels[obj] = true
-            else
-                failureLabels[obj] = nil
-            end
-            reevaluateContinueButtons(pg)
-        end
-        refreshFailure()
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Visible"):Connect(refreshFailure))
-        table.insert(guiWatchConnections, obj:GetPropertyChangedSignal("Text"):Connect(refreshFailure))
-    end
-end
-
-local function startGuiWatchers()
-    if guiDescendantConnection or (not autoSkipHeliTurn and not autoContinueTurn) then return end
-    local pg = player:FindFirstChildOfClass("PlayerGui")
-    if not pg then return end
-    for _, obj in ipairs(pg:GetDescendants()) do watchGuiObject(obj, pg) end
-    guiDescendantConnection = pg.DescendantAdded:Connect(function(obj)
-        if autoSkipHeliTurn or autoContinueTurn then watchGuiObject(obj, pg) end
-    end)
-end
-
-local function refreshGuiWatchers()
-    if autoSkipHeliTurn or autoContinueTurn then
-        if not guiDescendantConnection then startGuiWatchers() end
-        local pg = player:FindFirstChildOfClass("PlayerGui")
-        if pg then reevaluateContinueButtons(pg) end
-    else
-        disconnectGuiWatchers()
     end
 end
 
@@ -1074,8 +977,8 @@ local function disableVFXObject(obj)
         if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
            or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
             if obj.Enabled then
+                disabledVFXObjects[obj] = {property = "Enabled", value = obj.Enabled}
                 obj.Enabled = false
-                disabledVFXObjects[obj] = true
             end
         elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
             if obj.Enabled then
@@ -1084,25 +987,18 @@ local function disableVFXObject(obj)
             end
         elseif obj:IsA("Decal") or obj:IsA("Texture") then
             if obj.Transparency < 1 then
+                disabledVFXObjects[obj] = {property = "Transparency", value = obj.Transparency}
                 obj.Transparency = 1
-                disabledVFXObjects[obj] = true
             end
         end
     end)
 end
 
 local function restoreVFXObjects()
-    for obj, _ in pairs(disabledVFXObjects) do
+    for obj, original in pairs(disabledVFXObjects) do
         pcall(function()
-            if obj and obj.Parent then
-                if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
-                   or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-                    obj.Enabled = true
-                elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-                    obj.Enabled = true
-                elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                    obj.Transparency = 0
-                end
+            if obj and obj.Parent and type(original) == "table" then
+                obj[original.property] = original.value
             end
         end)
     end
@@ -1165,6 +1061,13 @@ trackConnection(RunService.Stepped:Connect(function()
                 end
             end
 
+            if godModeEnabled and os.clock() >= spawnGraceUntil then
+                local now = os.clock()
+                if now - lastGodModeHeal >= godModeHealInterval then
+                    lastGodModeHeal = now
+                    healHumanoid(hum)
+                end
+            end
         end
     end
     if workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView ~= currentFOV then
@@ -1356,8 +1259,8 @@ local btnFolder, strokeFolder = createButton("rbxassetid://6031302932", folderBa
 local activeBinds = {}
 
 -- [СИСТЕМА ТЕМ И ЯЗЫКОВ]
-local currentTheme = "Fire" -- Default LandHub flame theme
-local currentLang = "en" -- "en" | "ru"
+local currentTheme = (config.theme == "Purple" or config.theme == "Red" or config.theme == "Green" or config.theme == "Fire") and config.theme or "Black"
+local currentLang = config.language == "ru" and "ru" or "en"
 local applyThemeAndLang = nil
 
 local themeNames = {
@@ -1390,7 +1293,7 @@ local langNames = {
 
 local langDict = {
     en = {
-        welcome = "LANDHUB v2.0\nThank you for using LandHub!\nSecond Chance now has an adjustable HP threshold. Voting modes can be collapsed when not needed.\nAuto Key includes Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B.",
+        welcome = "Thank you for using LandHub!\nNews: We have renamed from Metaforce to LandHub.\nAuto Key now includes the E button (along with Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nHope you enjoy using it :)",
         playerProps = "PLAYER PROPERTIES",
         playerActions = "PLAYER ACTIONS",
         speedFmt = "%d player speed",
@@ -1403,8 +1306,6 @@ local langDict = {
         autoItemFarm = "Auto Item Farm (not working)",
         autoAttack = "Auto Attack",
         autoReady = "Auto Ready",
-        autoSkipHeli = "Auto Skip Heli",
-        autoContinue = "Auto Continue",
         prioritizeStrong = "Prioritize Strong Enemies",
         autoKey = "Auto Key",
         autoKeyMasterOff = "Auto Key: OFF",
@@ -1429,11 +1330,11 @@ local langDict = {
          AntiLag = "Anti-Lag Optimizations",
         RemoveVFX = "Disable Visual Effects",
         NoRendering = "Disable 3D Rendering",
-        GodMode = "Enable God Mode",
+        GodMode = "God Mode (HP recovery)",
 
     },
     ru = {
-        welcome = "LANDHUB v2.0\nСпасибо, что используете LandHub!\nДобавлен ползунок порога HP для Second Chance. Список режимов голосования теперь можно сворачивать.\nВ «Авто кнопке» доступны Q, E, R, T, Y, U, F, G, H, Z, X, C, V, B.",
+        welcome = "Спасибо что используете LandHub!\nНовости: Мы теперь на LandHub.\nВ «Авто кнопка» теперь доступна кнопка E (вместе с Q, R, T, Y, U, F, G, H, Z, X, C, V, B).\nНадеюсь вам удобно им пользоваться :)",
         playerProps = "СВОЙСТВА ИГРОКА",
         playerActions = "ДЕЙСТВИЯ ИГРОКА",
         speedFmt = "%d скорость игрока",
@@ -1446,8 +1347,6 @@ local langDict = {
         autoItemFarm = "Авто Фарм Предметов (не работает)",
         autoAttack = "Авто Атака",
         autoReady = "Авто Готовность",
-        autoSkipHeli = "Авто Skip Heli",
-        autoContinue = "Авто Continue",
           prioritizeStrong = "Сначала сильные враги",
         autoKey = "Авто кнопка",
         autoKeyMasterOff = "Авто кнопка: ВЫКЛ",
@@ -1461,7 +1360,7 @@ local langDict = {
         autoVoteOff = "АВТО ГОЛОСОВАНИЕ: ВЫКЛ",
         autoVoteOn = "АВТО ГОЛОСОВАНИЕ: ВКЛ",
         antiAfk = "Анти-АФК",
-        reset = "Бесмертие",
+        reset = "Перезагрузка",
         themeLabel = "Тема",
         langLabel = "Язык",
         tabInfo = "Инфо",
@@ -1472,7 +1371,7 @@ local langDict = {
         AntiLag = "Анти-лаг оптимизации",
         RemoveVFX = "Отключить эффекты",
         NoRendering = "Отключить 3D рендеринг",
-        GodMode = "Годмод (по HP)",
+        GodMode = "Годмод (восстановление HP)",
     }
 }
 
@@ -1563,8 +1462,8 @@ local function getThemePalette(themeName)
         }
     elseif themeName == "Fire" then
         return {
-            mainBg = Color3.fromRGB(22, 9, 6),
-            mainStroke = Color3.fromRGB(255, 145, 55),
+            mainBg = Color3.fromRGB(28, 12, 8),
+            mainStroke = Color3.fromRGB(255, 140, 50),
             mainStrokeThick = 1.6,
             useAccentGrad = true,
             gradC0 = Color3.fromRGB(255, 180, 50),
@@ -1572,12 +1471,12 @@ local function getThemePalette(themeName)
             gradC2 = Color3.fromRGB(255, 180, 50),
             menuBg = Color3.fromRGB(28, 12, 8),
             menuStroke = Color3.fromRGB(255, 120, 40),
-            modalBg = Color3.fromRGB(22, 9, 6),
+            modalBg = Color3.fromRGB(25, 11, 7),
             modalStroke = Color3.fromRGB(255, 120, 40),
             dividerBg = Color3.fromRGB(255, 140, 50),
-            activeBg = Color3.fromRGB(170, 52, 16),
+            activeBg = Color3.fromRGB(220, 90, 20),
             activeStroke = Color3.fromRGB(255, 180, 80),
-            offBg = Color3.fromRGB(36, 16, 11),
+            offBg = Color3.fromRGB(35, 15, 10),
             offStroke = Color3.fromRGB(100, 45, 20),
             drawerBg = Color3.fromRGB(22, 10, 6),
             drawerStroke = Color3.fromRGB(200, 80, 25),
@@ -1637,7 +1536,7 @@ local function createWideMenu()
     corner.Parent = menu
 
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(47, 63, 88)
+    stroke.Color = Color3.fromRGB(45, 45, 45)
     stroke.Thickness = 1.2
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
     stroke.Parent = menu
@@ -1666,7 +1565,7 @@ local function createWideMenu()
     titleLabel.BackgroundTransparency = 1
     titleLabel.Text = player.DisplayName
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
-    titleLabel.TextSize = 15
+    titleLabel.TextSize = 16
     titleLabel.Font = Enum.Font.GothamBold
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
     titleLabel.Parent = titleHolder
@@ -1695,6 +1594,8 @@ local function createWideMenu()
     local sliderUpdaters = {}
 
     local function createInteractiveSlider(fmtKey, minVal, maxVal, defaultVal, barColor, fillColor, strokeColor, callback)
+        local saved = config.sliders and tonumber(config.sliders[fmtKey])
+        if saved then defaultVal = math.clamp(saved, minVal, maxVal) end
         local item = Instance.new("Frame")
         item.Size = UDim2.new(1, 0, 0, 24)
         item.BackgroundColor3 = barColor
@@ -1751,6 +1652,9 @@ local function createWideMenu()
             fill.Size = UDim2.new(posRel, 0, 1, 0)
             value = math.floor(minVal + (maxVal - minVal) * posRel)
             refreshLabelText()
+            config.sliders = config.sliders or {}
+            config.sliders[fmtKey] = value
+            saveConfig()
             if callback then callback(value) end
         end
 
@@ -2146,14 +2050,14 @@ local function createWideMenu()
 end
 
 -- [ЦЕНТРАЛЬНОЕ МОДАЛЬНОЕ ОКНО СО ВКЛАДКАМИ]
-local getModalTargetSize = function() return UDim2.new(0, 640, 0, 430) end
+local getModalTargetSize = function() return UDim2.new(0, 480, 0, 310) end
 local applySidebarVisualState = nil
 
 local function createCenterModal()
     local isSidebarExpanded = false
 
     getModalTargetSize = function()
-        return isSidebarExpanded and UDim2.new(0, 700, 0, 430) or UDim2.new(0, 640, 0, 430)
+        return isSidebarExpanded and UDim2.new(0, 580, 0, 310) or UDim2.new(0, 480, 0, 310)
     end
 
     local modal = Instance.new("Frame")
@@ -2161,7 +2065,7 @@ local function createCenterModal()
     modal.Size = UDim2.new(0, 0, 0, 0)
     modal.Position = UDim2.new(0.5, 0, 0.5, 0)
     modal.AnchorPoint = Vector2.new(0.5, 0.5)
-    modal.BackgroundColor3 = Color3.fromRGB(12, 16, 27)
+    modal.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
     modal.BorderSizePixel = 0
     modal.ClipsDescendants = true
     modal.Visible = false
@@ -2169,74 +2073,61 @@ local function createCenterModal()
     modal.Parent = ScreenGui
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 16)
+    corner.CornerRadius = UDim.new(0, 12)
     corner.Parent = modal
 
     local stroke = Instance.new("UIStroke")
     stroke.Color = Color3.fromRGB(45, 45, 45)
-    stroke.Thickness = 1.6
+    stroke.Thickness = 1.2
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
     stroke.Parent = modal
 
-    local shellGradient = Instance.new("UIGradient")
-    shellGradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 170, 65)),
-        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(255, 75, 25)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(115, 30, 12))
-    })
-    shellGradient.Rotation = 0
-    shellGradient.Parent = stroke
-
     local topBar = Instance.new("Frame")
-    topBar.Size = UDim2.new(1, 0, 0, 48)
-    topBar.BackgroundColor3 = Color3.fromRGB(38, 16, 9)
-    topBar.BackgroundTransparency = 0.08
+    topBar.Size = UDim2.new(1, 0, 0, 40)
+    topBar.BackgroundTransparency = 1
     topBar.Parent = modal
 
-    local topBarCorner = Instance.new("UICorner")
-    topBarCorner.CornerRadius = UDim.new(0, 14)
-    topBarCorner.Parent = topBar
-
-    local topAccent = Instance.new("Frame")
-    topAccent.Name = "FireAccent"
-    topAccent.Size = UDim2.new(1, -28, 0, 2)
-    topAccent.Position = UDim2.new(0, 14, 1, -2)
-    topAccent.BorderSizePixel = 0
-    topAccent.BackgroundColor3 = Color3.fromRGB(255, 105, 30)
-    topAccent.Parent = topBar
-    local topAccentGradient = Instance.new("UIGradient")
-    topAccentGradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 75)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 70, 20)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 190, 75))
-    })
-    topAccentGradient.Parent = topAccent
-
     local titleLabel = Instance.new("TextLabel")
-    titleLabel.Size = UDim2.new(1, -105, 1, 0)
+    titleLabel.Size = UDim2.new(0, 200, 1, 0)
     titleLabel.Position = UDim2.new(0, 16, 0, 0)
     titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = "LANDHUB  /  CONTROL CENTER"
+    titleLabel.Text = "LandHub"
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
-    titleLabel.TextSize = 15
-    titleLabel.Font = Enum.Font.GothamBlack
+    titleLabel.TextSize = 16
+    titleLabel.Font = Enum.Font.GothamBold
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
     titleLabel.Parent = topBar
 
     local versionLabel = Instance.new("TextLabel")
-    versionLabel.Size = UDim2.new(0, 64, 1, 0)
-    versionLabel.Position = UDim2.new(1, -78, 0, 1)
+    versionLabel.Size = UDim2.new(0, 50, 1, 0)
+    versionLabel.Position = UDim2.new(0, 92, 0, 1)
     versionLabel.BackgroundTransparency = 1
-    versionLabel.Text = "v2.6 FIRE"
+    versionLabel.Text = "2.0"
     versionLabel.TextColor3 = Color3.fromRGB(145, 145, 145)
     versionLabel.TextSize = 12
     versionLabel.Font = Enum.Font.GothamBold
-    versionLabel.TextXAlignment = Enum.TextXAlignment.Right
+    versionLabel.TextXAlignment = Enum.TextXAlignment.Left
     versionLabel.Parent = topBar
 
+    local searchBox = Instance.new("TextBox")
+    searchBox.Name = "FunctionSearch"
+    searchBox.Size = UDim2.new(0, 155, 0, 25)
+    searchBox.Position = UDim2.new(1, -171, 0.5, -12)
+    searchBox.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    searchBox.TextColor3 = Color3.fromRGB(235, 235, 235)
+    searchBox.PlaceholderColor3 = Color3.fromRGB(135, 135, 135)
+    searchBox.PlaceholderText = "Search functions..."
+    searchBox.Text = ""
+    searchBox.ClearTextOnFocus = false
+    searchBox.TextSize = 11
+    searchBox.Font = Enum.Font.Gotham
+    searchBox.Parent = topBar
+    local searchCorner = Instance.new("UICorner"); searchCorner.CornerRadius = UDim.new(0, 6); searchCorner.Parent = searchBox
+    local searchStroke = Instance.new("UIStroke"); searchStroke.Color = Color3.fromRGB(55, 55, 55); searchStroke.Thickness = 1; searchStroke.Parent = searchBox
+
     local divider = Instance.new("Frame")
-    divider.Size = UDim2.new(1, -32, 0, 2)
-    divider.Position = UDim2.new(0, 16, 0, 48)
+    divider.Size = UDim2.new(1, -24, 0, 2)
+    divider.Position = UDim2.new(0, 12, 0, 40)
     divider.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
     divider.BorderSizePixel = 0
     divider.Parent = modal
@@ -2252,19 +2143,11 @@ local function createCenterModal()
 
     local sideMenu = Instance.new("Frame")
     sideMenu.Name = "SideMenu"
-    sideMenu.Size = UDim2.new(0, 42, 1, -66)
-    sideMenu.Position = UDim2.new(0, 16, 0, 60)
-    sideMenu.BackgroundColor3 = Color3.fromRGB(31, 14, 9)
-    sideMenu.BackgroundTransparency = 0.12
+    sideMenu.Size = UDim2.new(0, 36, 1, -55)
+    sideMenu.Position = UDim2.new(0, 12, 0, 48)
+    sideMenu.BackgroundTransparency = 1
     sideMenu.ClipsDescendants = true
     sideMenu.Parent = modal
-    local sideCorner = Instance.new("UICorner")
-    sideCorner.CornerRadius = UDim.new(0, 12)
-    sideCorner.Parent = sideMenu
-    local sideStroke = Instance.new("UIStroke")
-    sideStroke.Color = Color3.fromRGB(105, 42, 20)
-    sideStroke.Thickness = 1
-    sideStroke.Parent = sideMenu
 
     local sideLayout = Instance.new("UIListLayout")
     sideLayout.FillDirection = Enum.FillDirection.Vertical
@@ -2272,21 +2155,37 @@ local function createCenterModal()
     sideLayout.VerticalAlignment = Enum.VerticalAlignment.Top
     sideLayout.Padding = UDim.new(0, 8)
     sideLayout.Parent = sideMenu
-    local sidePadding = Instance.new("UIPadding")
-    sidePadding.PaddingTop = UDim.new(0, 8)
-    sidePadding.PaddingLeft = UDim.new(0, 5)
-    sidePadding.PaddingRight = UDim.new(0, 5)
-    sidePadding.Parent = sideMenu
 
     local contentContainer = Instance.new("Frame")
     contentContainer.Name = "ContentContainer"
-    contentContainer.Size = UDim2.new(1, -82, 1, -66)
-    contentContainer.Position = UDim2.new(0, 70, 0, 60)
+    contentContainer.Size = UDim2.new(1, -65, 1, -55)
+    contentContainer.Position = UDim2.new(0, 58, 0, 48)
     contentContainer.BackgroundTransparency = 1
     contentContainer.Parent = modal
 
     local tabs = {}
     local activeTabName = "Info"
+
+    local function applyFunctionSearch(query)
+        query = string.lower(tostring(query or ""))
+        for _, tabFrame in pairs(tabs) do
+            for _, obj in ipairs(tabFrame:GetDescendants()) do
+                if obj:IsA("TextButton") then
+                    local parts = {obj.Text or ""}
+                    for _, child in ipairs(obj:GetDescendants()) do
+                        if child:IsA("TextLabel") or child:IsA("TextButton") then
+                            table.insert(parts, child.Text or "")
+                        end
+                    end
+                    local haystack = string.lower(table.concat(parts, " "))
+                    obj.Visible = query == "" or string.find(haystack, query, 1, true) ~= nil
+                end
+            end
+        end
+    end
+    searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        applyFunctionSearch(searchBox.Text)
+    end)
 
     local function createTabContent(name)
         local frame = Instance.new("Frame")
@@ -2345,81 +2244,59 @@ local function createCenterModal()
 
     local function createToggle(parent, titleKey, callback, initialState, customOrder)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, -4, 0, 42)
-        btn.BackgroundColor3 = Color3.fromRGB(34, 17, 11)
+        btn.Size = UDim2.new(1, 0, 0, 32)
+        btn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
         btn.Text = ""
         btn.AutoButtonColor = false
         btn.LayoutOrder = customOrder or nextFarmOrder()
         btn.Parent = parent
 
         local c = Instance.new("UICorner")
-        c.CornerRadius = UDim.new(0, 9)
+        c.CornerRadius = UDim.new(0, 6)
         c.Parent = btn
 
         local s = Instance.new("UIStroke")
-        s.Color = Color3.fromRGB(100, 43, 22)
-        s.Thickness = 1
+        s.Color = Color3.fromRGB(40, 40, 40)
+        s.Thickness = 1.1
         s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         s.Parent = btn
 
         local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -88, 1, 0)
-        lbl.Position = UDim2.new(0, 14, 0, 0)
+        lbl.Size = UDim2.new(1, -12, 1, 0)
+        lbl.Position = UDim2.new(0, 12, 0, 0)
         lbl.BackgroundTransparency = 1
         lbl.Text = langDict[currentLang][titleKey] or titleKey
-        lbl.TextColor3 = Color3.fromRGB(220, 230, 245)
+        lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
         lbl.TextSize = 12
-        lbl.Font = Enum.Font.GothamSemibold
+        lbl.Font = Enum.Font.GothamMedium
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
 
-        local track = Instance.new("Frame")
-        track.Name = "SwitchTrack"
-        track.Size = UDim2.new(0, 42, 0, 23)
-        track.Position = UDim2.new(1, -56, 0.5, -11)
-        track.BackgroundColor3 = Color3.fromRGB(53, 63, 80)
-        track.BorderSizePixel = 0
-        track.Parent = btn
-        local trackCorner = Instance.new("UICorner")
-        trackCorner.CornerRadius = UDim.new(1, 0)
-        trackCorner.Parent = track
-
-        local knob = Instance.new("Frame")
-        knob.Name = "SwitchKnob"
-        knob.Size = UDim2.new(0, 17, 0, 17)
-        knob.Position = UDim2.new(0, 3, 0.5, -8)
-        knob.BackgroundColor3 = Color3.fromRGB(235, 240, 248)
-        knob.BorderSizePixel = 0
-        knob.Parent = track
-        local knobCorner = Instance.new("UICorner")
-        knobCorner.CornerRadius = UDim.new(1, 0)
-        knobCorner.Parent = knob
-
-        local state = initialState == true
+        config.toggles = config.toggles or {}
+        local savedState = config.toggles[titleKey]
+        local state = type(savedState) == "boolean" and savedState or initialState == true
         local function applyVisualState(isOn, instant)
             local pal = getThemePalette(currentTheme)
-            local dur = instant and 0 or 0.16
-            local trackColor = isOn and (pal.accentFill or pal.mainStroke or Color3.fromRGB(255, 120, 35))
-                or Color3.fromRGB(70, 43, 32)
-            local knobPos = isOn and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-            TweenService:Create(btn, TweenInfo.new(dur), {
-                BackgroundColor3 = isOn and pal.activeBg or pal.offBg
-            }):Play()
-            TweenService:Create(s, TweenInfo.new(dur), {
-                Color = isOn and trackColor or pal.offStroke,
-                Thickness = isOn and 1.4 or 1
-            }):Play()
-            TweenService:Create(track, TweenInfo.new(dur), {BackgroundColor3 = trackColor}):Play()
-            TweenService:Create(knob, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Position = knobPos
-            }):Play()
-            lbl.TextColor3 = isOn and Color3.fromRGB(255, 238, 220) or Color3.fromRGB(205, 185, 174)
+            local dur = instant and 0 or 0.2
+            if isOn then
+                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.activeBg}):Play()
+                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.5, Color = pal.activeStroke}):Play()
+                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+            else
+                TweenService:Create(btn, TweenInfo.new(dur), {BackgroundColor3 = pal.offBg}):Play()
+                TweenService:Create(s, TweenInfo.new(dur), {Thickness = 1.1, Color = pal.offStroke}):Play()
+                TweenService:Create(lbl, TweenInfo.new(dur), {TextColor3 = Color3.fromRGB(200, 200, 200)}):Play()
+            end
         end
 
         applyVisualState(state, true)
+
         btn.MouseButton1Click:Connect(function()
             state = not state
             applyVisualState(state, false)
+            config.toggles[titleKey] = state
+            saveConfig()
+            notify((langDict[currentLang][titleKey] or titleKey) .. (state and " — ON" or " — OFF"))
             if callback then callback(state, lbl) end
         end)
 
@@ -2431,6 +2308,7 @@ local function createCenterModal()
             GetState = function() return state end,
             RefreshVisual = function() applyVisualState(state, true) end
         })
+
         return btn, s, lbl
     end
 
@@ -2455,22 +2333,10 @@ local function createCenterModal()
         autoReadyTurn = v
         env.AutoReadyTurn = v
         readyGoalPos = nil
-        readySawVoteScreen = false
-        readyTeleportedForVote = false
         if v then
-            cachedReadyZone = nil
+            cachedReadyZone = findReadyZone()
             stepAutoReadyWalk()
         end
-    end)
-
-    createToggle(farmScroll, "autoSkipHeli", function(v)
-        autoSkipHeliTurn = v
-        refreshGuiWatchers()
-    end)
-
-    createToggle(farmScroll, "autoContinue", function(v)
-        autoContinueTurn = v
-        refreshGuiWatchers()
     end)
 
     createToggle(farmScroll, "prioritizeStrong", function(v)
@@ -2617,8 +2483,12 @@ end, true)
         end
     end
 
+    autoKeysMasterTurn = config.autoKeysMaster == true
+    env.AutoKeysMasterTurn = autoKeysMasterTurn
     masterKeyBtn.MouseButton1Click:Connect(function()
         autoKeysMasterTurn = not autoKeysMasterTurn
+        config.autoKeysMaster = autoKeysMasterTurn
+        saveConfig()
         env.AutoKeysMasterTurn = autoKeysMasterTurn
         if autoKeysMasterTurn then
             local now = os.clock()
@@ -2635,6 +2505,11 @@ end, true)
 
     for idx, kName in ipairs(keyOrder) do
         local cfg = keyConfigs[kName]
+        local savedKey = config.keys and config.keys[kName]
+        if type(savedKey) == "table" then
+            cfg.enabled = savedKey.enabled == true
+            cfg.delay = math.clamp(tonumber(savedKey.delay) or cfg.delay, 0.1, 30)
+        end
 
         local slotFrame = Instance.new("Frame")
         slotFrame.Size = UDim2.new(1, 0, 0, 78)
@@ -2694,6 +2569,9 @@ end, true)
 
         kBtn.MouseButton1Click:Connect(function()
             cfg.enabled = not cfg.enabled
+            config.keys = config.keys or {}
+            config.keys[kName] = {enabled = cfg.enabled, delay = cfg.delay}
+            saveConfig()
             if cfg.enabled then
                 cfg.lastPress = os.clock() - cfg.delay
             end
@@ -2755,6 +2633,9 @@ end, true)
             local pal = getThemePalette(currentTheme)
             local snapped = math.clamp(math.floor((newVal / stepDelay) + 0.5) * stepDelay, minDelay, maxDelay)
             cfg.delay = snapped
+            config.keys = config.keys or {}
+            config.keys[kName] = {enabled = cfg.enabled, delay = cfg.delay}
+            saveConfig()
             local ratio = (snapped - minDelay) / (maxDelay - minDelay)
             sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
             sliderLbl.Text = string.format(langDict[currentLang].delayPrefix, snapped)
@@ -2902,45 +2783,14 @@ end, true)
     voteToggleBtn.Size = UDim2.new(1, 0, 0, 32)
     voteToggleBtn.Position = UDim2.new(0, 0, 0, 0)
 
-    local modesCollapseBtn = Instance.new("TextButton")
-    modesCollapseBtn.Size = UDim2.new(1, 0, 0, 30)
-    modesCollapseBtn.Position = UDim2.new(0, 0, 0, 40)
-    modesCollapseBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-    modesCollapseBtn.Text = "Режимы голосования  ▼"
-    modesCollapseBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
-    modesCollapseBtn.TextSize = 11
-    modesCollapseBtn.Font = Enum.Font.GothamBold
-    modesCollapseBtn.AutoButtonColor = false
-    modesCollapseBtn.Parent = tabVoting
-    local modesCollapseCorner = Instance.new("UICorner")
-    modesCollapseCorner.CornerRadius = UDim.new(0, 6)
-    modesCollapseCorner.Parent = modesCollapseBtn
-    local modesCollapseStroke = Instance.new("UIStroke")
-    modesCollapseStroke.Color = Color3.fromRGB(55, 55, 55)
-    modesCollapseStroke.Parent = modesCollapseBtn
-
-    local modesExpanded = true
     local modesScroll = Instance.new("ScrollingFrame")
-    modesScroll.Size = UDim2.new(1, 0, 1, -78)
-    modesScroll.Position = UDim2.new(0, 0, 0, 78)
+    modesScroll.Size = UDim2.new(1, 0, 1, -40)
+    modesScroll.Position = UDim2.new(0, 0, 0, 40)
     modesScroll.BackgroundTransparency = 1
     modesScroll.BorderSizePixel = 0
     modesScroll.ScrollBarThickness = 4
     modesScroll.CanvasSize = UDim2.new(0, 0, 0, #voteModesList * 36)
     modesScroll.Parent = tabVoting
-
-    modesCollapseBtn.MouseButton1Click:Connect(function()
-        modesExpanded = not modesExpanded
-        if modesExpanded then
-            modesCollapseBtn.Text = "Режимы голосования  ▼"
-            modesScroll.Visible = true
-            modesScroll.Size = UDim2.new(1, 0, 1, -78)
-        else
-            modesCollapseBtn.Text = "Режимы голосования  ▲"
-            modesScroll.Visible = false
-            modesScroll.Size = UDim2.new(1, 0, 0, 0)
-        end
-    end)
 
     local modesListLayout = Instance.new("UIListLayout")
     modesListLayout.FillDirection = Enum.FillDirection.Vertical
@@ -2986,6 +2836,9 @@ end, true)
 
         b.MouseButton1Click:Connect(function()
             selectedVoteMode = mode
+            config.voteMode = mode
+            saveConfig()
+            notify("Vote mode: " .. mode)
             refreshVoteButtonsVisual()
         end)
     end
@@ -3044,114 +2897,19 @@ end, true)
         refreshAntiLagState()
     end, false, 4)
 
+
     createToggle(settingsScroll, "GodMode", function(v)
         godModeEnabled = v
         env.GodModeEnabled = v
-
         if v then
             armSpawnGrace(1.2)
-
             local char = player.Character
-            if char then
-                bindHumanoidHealthWatch(char)
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum and os.clock() >= spawnGraceUntil then
+                healHumanoid(hum)
             end
         end
     end, false, 2)
-  
-    -- Adjustable Second Chance HP threshold.
-    local thresholdFrame = Instance.new("Frame")
-    thresholdFrame.Name = "SecondChanceThreshold"
-    thresholdFrame.Size = UDim2.new(1, 0, 0, 58)
-    thresholdFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
-    thresholdFrame.BorderSizePixel = 0
-    thresholdFrame.LayoutOrder = 5
-    thresholdFrame.Parent = settingsScroll
-    local thresholdCorner = Instance.new("UICorner")
-    thresholdCorner.CornerRadius = UDim.new(0, 6)
-    thresholdCorner.Parent = thresholdFrame
-    local thresholdStroke = Instance.new("UIStroke")
-    thresholdStroke.Color = Color3.fromRGB(45, 45, 45)
-    thresholdStroke.Parent = thresholdFrame
-
-    local thresholdLabel = Instance.new("TextLabel")
-    thresholdLabel.Size = UDim2.new(1, -20, 0, 22)
-    thresholdLabel.Position = UDim2.new(0, 10, 0, 4)
-    thresholdLabel.BackgroundTransparency = 1
-    thresholdLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
-    thresholdLabel.TextSize = 11
-    thresholdLabel.Font = Enum.Font.GothamMedium
-    thresholdLabel.TextXAlignment = Enum.TextXAlignment.Left
-    thresholdLabel.Parent = thresholdFrame
-
-    local thresholdTrack = Instance.new("TextButton")
-    thresholdTrack.Size = UDim2.new(1, -20, 0, 12)
-    thresholdTrack.Position = UDim2.new(0, 10, 0, 34)
-    thresholdTrack.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
-    thresholdTrack.Text = ""
-    thresholdTrack.AutoButtonColor = false
-    thresholdTrack.Parent = thresholdFrame
-    local thresholdTrackCorner = Instance.new("UICorner")
-    thresholdTrackCorner.CornerRadius = UDim.new(1, 0)
-    thresholdTrackCorner.Parent = thresholdTrack
-
-    local thresholdFill = Instance.new("Frame")
-    thresholdFill.BackgroundColor3 = Color3.fromRGB(0, 190, 170)
-    thresholdFill.BorderSizePixel = 0
-    thresholdFill.Parent = thresholdTrack
-    local thresholdFillCorner = Instance.new("UICorner")
-    thresholdFillCorner.CornerRadius = UDim.new(1, 0)
-    thresholdFillCorner.Parent = thresholdFill
-
-    local thresholdKnob = Instance.new("Frame")
-    thresholdKnob.Size = UDim2.new(0, 14, 0, 14)
-    thresholdKnob.AnchorPoint = Vector2.new(0.5, 0.5)
-    thresholdKnob.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
-    thresholdKnob.BorderSizePixel = 0
-    thresholdKnob.Parent = thresholdTrack
-    local thresholdKnobCorner = Instance.new("UICorner")
-    thresholdKnobCorner.CornerRadius = UDim.new(1, 0)
-    thresholdKnobCorner.Parent = thresholdKnob
-
-    local function refreshThresholdLabel()
-        thresholdLabel.Text = (currentLang == "ru" and "Порог Second Chance: " or "Second Chance HP threshold: ") .. tostring(secondChanceThreshold) .. "%"
-    end
-    local function setSecondChanceThresholdFromX(x)
-        local width = thresholdTrack.AbsoluteSize.X
-        if width <= 0 then return end
-        local ratio = math.clamp((x - thresholdTrack.AbsolutePosition.X) / width, 0, 1)
-        local value = math.clamp(math.floor((5 + ratio * 85) / 5 + 0.5) * 5, 5, 90)
-        secondChanceThreshold = value
-        local fillRatio = (value - 5) / 85
-        thresholdFill.Size = UDim2.new(fillRatio, 0, 1, 0)
-        thresholdKnob.Position = UDim2.new(fillRatio, 0, 0.5, 0)
-        refreshThresholdLabel()
-    end
-    local function refreshThresholdSlider()
-        local ratio = (secondChanceThreshold - 5) / 85
-        thresholdFill.Size = UDim2.new(ratio, 0, 1, 0)
-        thresholdKnob.Position = UDim2.new(ratio, 0, 0.5, 0)
-        refreshThresholdLabel()
-    end
-    local thresholdDragging = false
-    thresholdTrack.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            thresholdDragging = true
-            sliderDraggingActive = true
-            setSecondChanceThresholdFromX(input.Position.X)
-        end
-    end)
-    trackConnection(UserInputService.InputChanged:Connect(function(input)
-        if thresholdDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            setSecondChanceThresholdFromX(input.Position.X)
-        end
-    end))
-    trackConnection(UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            thresholdDragging = false
-            sliderDraggingActive = false
-        end
-    end))
-    refreshThresholdSlider()
 
     local function createDropdownMenu(optionsList, getCurrentId, getOptionLabel, getHeaderLabel, onSelectOption, orderIdx)
         local isOpen = false
@@ -3317,12 +3075,14 @@ end, true)
     end
 
     local refreshThemeDropdown = createDropdownMenu(
-        {"Fire", "Black", "Purple", "Red", "Green"},
+        {"Black", "Purple", "Red", "Green", "Fire"},
         function() return currentTheme end,
         function(optId) return themeNames[currentLang][optId] or optId end,
         function() return langDict[currentLang].themeLabel end,
         function(optId)
             currentTheme = optId
+            config.theme = currentTheme
+            saveConfig()
             if applyThemeAndLang then
                 applyThemeAndLang()
             end
@@ -3337,6 +3097,8 @@ end, true)
         function() return langDict[currentLang].langLabel end,
         function(optId)
             currentLang = optId
+            config.language = currentLang
+            saveConfig()
             if applyThemeAndLang then
                 applyThemeAndLang()
             end
@@ -3362,15 +3124,15 @@ end, true)
 
     local function createSideTab(iconSymbol, isHighlighted, targetTabName, labelKey)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 32, 0, 34)
-        btn.BackgroundColor3 = isHighlighted and Color3.fromRGB(210, 72, 20) or Color3.fromRGB(39, 18, 12)
+        btn.Size = UDim2.new(0, 32, 0, 32)
+        btn.BackgroundColor3 = isHighlighted and Color3.fromRGB(0, 162, 232) or Color3.fromRGB(22, 22, 22)
         btn.Text = ""
         btn.AutoButtonColor = false
         btn.ClipsDescendants = true
         btn.Parent = sideMenu
 
         local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 9)
+        btnCorner.CornerRadius = UDim.new(0, 6)
         btnCorner.Parent = btn
 
         local btnStroke = Instance.new("UIStroke")
@@ -3416,6 +3178,7 @@ end, true)
             for name, frame in pairs(tabs) do
                 frame.Visible = (name == targetTabName)
             end
+            applyFunctionSearch(searchBox.Text)
         end)
 
         return btn
@@ -3454,12 +3217,12 @@ end, true)
         if isSidebarExpanded then
             expandBtn.Text = "◀"
             if modal.Visible then
-                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 700, 0, 430)}):Play()
+                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 580, 0, 310)}):Play()
             end
-            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 132, 1, -66)}):Play()
+            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 132, 1, -55)}):Play()
             TweenService:Create(contentContainer, tweenInfo, {
-                Size = UDim2.new(1, -157, 1, -66),
-                Position = UDim2.new(0, 150, 0, 60)
+                Size = UDim2.new(1, -157, 1, -55),
+                Position = UDim2.new(0, 150, 0, 48)
             }):Play()
 
             for _, item in ipairs(allSideButtons) do
@@ -3470,12 +3233,12 @@ end, true)
         else
             expandBtn.Text = "▶"
             if modal.Visible then
-                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 640, 0, 430)}):Play()
+                TweenService:Create(modal, tweenInfo, {Size = UDim2.new(0, 480, 0, 310)}):Play()
             end
-            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 42, 1, -66)}):Play()
+            TweenService:Create(sideMenu, tweenInfo, {Size = UDim2.new(0, 36, 1, -55)}):Play()
             TweenService:Create(contentContainer, tweenInfo, {
-                Size = UDim2.new(1, -82, 1, -66),
-                Position = UDim2.new(0, 70, 0, 60)
+                Size = UDim2.new(1, -65, 1, -55),
+                Position = UDim2.new(0, 58, 0, 48)
             }):Play()
 
             for _, item in ipairs(allSideButtons) do
@@ -3530,9 +3293,6 @@ end, true)
     return modal, stroke, {
         divider = divider,
         dividerGrad = dividerGrad,
-        sideMenu = sideMenu,
-        sideStroke = sideStroke,
-        topAccent = topAccent,
         infoText = infoText,
         keysExpandLbl = keysExpandLbl,
         keysDrawer = keysDrawer,
@@ -3542,7 +3302,6 @@ end, true)
         refreshLangDropdown = refreshLangDropdown,
         toggleRefs = toggleRefs,
         voteToggleLbl = voteToggleLbl,
-        thresholdLabel = thresholdLabel,
         refreshVoteButtonsVisual = refreshVoteButtonsVisual,
         refreshSideButtonsVisual = refreshSideButtonsVisual,
         slotVisualUpdaters = slotVisualUpdaters,
@@ -3586,9 +3345,6 @@ applyThemeAndLang = function()
     folderStroke.Color = pal.modalStroke
 
     uiRefs.divider.BackgroundColor3 = pal.dividerBg
-    uiRefs.sideMenu.BackgroundColor3 = pal.drawerBg
-    uiRefs.sideStroke.Color = pal.drawerStroke
-    uiRefs.topAccent.BackgroundColor3 = pal.accentFill
     uiRefs.dividerGrad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, pal.gradC0),
         ColorSequenceKeypoint.new(0.5, pal.gradC1),
@@ -3602,9 +3358,6 @@ applyThemeAndLang = function()
     uiRefs.expandStroke.Color = pal.offStroke
 
     uiRefs.infoText.Text = dict.welcome
-    if uiRefs.thresholdLabel then
-        uiRefs.thresholdLabel.Text = (currentLang == "ru" and "Порог Second Chance: " or "Second Chance HP threshold: ") .. tostring(secondChanceThreshold) .. "%"
-    end
     uiRefs.keysExpandLbl.Text = dict.autoKey
     uiRefs.refreshKeysExpandVisual(true)
 
@@ -3632,6 +3385,8 @@ applyThemeAndLang = function()
 end
 
 applyThemeAndLang()
+saveConfig()
+notify("LandHub v2.0 loaded", 3)
 
 local wasProfileOpenedBeforeHide = false
 local wasFolderOpenedBeforeHide = false
